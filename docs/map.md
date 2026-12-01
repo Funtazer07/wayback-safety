@@ -34,8 +34,35 @@ prototype (`maplibre-prototype-v3.html`), which was tested with the client first
 
 **During a walk** (`WalkMap.tsx`): the map shows the route that was on the Home map when the walk
 started, with the destination pin, and the user's position. Press and hold reports a broken light
-in the same way. There is no route planner during a walk; a walk started without a route shows the
-map without one.
+in the same way. A walk started without a route shows the map without one.
+
+**A new route when the walker leaves the planned one** (`reroute.ts`, `useReroute.ts`). The phone
+compares each new GPS position with the route. When the walker is clearly away from the route for a
+short while, the app asks `plan-route` for a new route from where the walker is now to the end of
+the old route, and switches to it straight away, without asking. It takes the planner's first
+(quickest) route and does not offer a choice or count street lights: after one wrong turn that
+route usually leads back to the planned one at the next corner, and a new "best lit" choice after
+every turn could send the walker around in circles (decided on 30 Nov). A notice at the top of the
+map says why, and stays until the walker closes it (SCRUM-14), for example: "You left the planned
+route, so here is the quickest way from where you are. It takes 3 minutes longer than planned." The
+arrival time under the map is then counted from the moment of the new route.
+
+If the new route takes longer than the rest of the old one, and the walker would now arrive at
+least 2 minutes after the check-in time, the "Running late?" sheet opens with the title "Your new
+route takes longer" and the same suggestion rule (see "Running late?" in
+[backend.md](backend.md)). The time only changes when the walker confirms.
+
+The numbers, all _Assumptions_ to check in the test walk (SCRUM-153):
+
+- **Off the route** is more than **50 m** from the route line. The line runs along the middle of
+  the street, the far pavement of a wide road is about 15 m off, and GPS in a city is often 20 m
+  out. 50 m is about the next street.
+- Only positions with an accuracy of **30 m** or better count. A vaguer one changes nothing either
+  way.
+- The walker must be off the route for **20 seconds** (about 25 m of walking), so one GPS jump does
+  not change the route. A position back on the route starts the count again.
+- After a new route, or a failed try, the app waits **1 minute** before it asks again. A failed try
+  says "Could not find a new route" and leaves the old route on the map.
 
 The walk screen is kept calm, like a navigation app: the map takes most of the screen, and the
 panel under it shows the timer, the destination and **I'm home**. Extra-time controls and Cancel walk are
@@ -191,6 +218,14 @@ up too.
   never sent to our server. Decided on 11 Nov: a home address is too personal for the shared
   database, and the app only needs it on the phone. On a new phone the user sets it again. **Change
   home → Remove saved home** deletes it. A walk home sends only the word "Home" as its destination.
+- During a walk, the positions are only compared with the route on the phone. No walked track is
+  kept or sent. Only when the walker has left the route is one position sent, the current one, with
+  the end of the route, to `plan-route` for a new route. Like on Home, the function does not store
+  it. The new route replaces the old one on the phone.
+- The new route is also sent to the contacts with `share_walk_route`, so they see the way the walker
+  is coming now (decided on 30 Nov). Its start is where the walker was when they left the route, so
+  the contacts can tell roughly where the walker was at that moment. See "The contact's view" in
+  [backend.md](backend.md).
 - The route of a running walk is kept on the phone (`walkRoute.ts`), so the walk screen can show it
   after the app was closed. It includes the start, which is often where the user was. It is erased
   when the user leaves the "You're home" screen. A walk that is never checked in keeps it

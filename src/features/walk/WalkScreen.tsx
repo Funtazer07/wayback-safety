@@ -5,7 +5,7 @@ import AreYouOkScreen from './AreYouOkScreen.tsx'
 import CheckInButton from './CheckInButton.tsx'
 import HomeSafeScreen from './HomeSafeScreen.tsx'
 import { walkPhase } from './grace.ts'
-import { formatClock, formatDuration, timerPhase, isReminderDue } from './time.ts'
+import { formatClock, timerPhase, isReminderDue } from './time.ts'
 import { useLocationUpdates } from './useLocationUpdates.ts'
 import { useNow } from './useNow.ts'
 import { useRefreshDuringGrace } from './useRefreshDuringGrace.ts'
@@ -18,6 +18,7 @@ import WalkTimer from './WalkTimer.tsx'
 import ArrivedSheet from './ArrivedSheet.tsx'
 import RunningLateSheet from './RunningLateSheet.tsx'
 import { useWalkPrompts } from './useWalkPrompts.ts'
+import { useWalkRoute } from './useWalkRoute.ts'
 import WalkReminder from './WalkReminder.tsx'
 import './walk.css'
 
@@ -26,6 +27,8 @@ type WalkScreenProps = {
   walk: Walk
   route?: LngLat[] | null
   routeSeconds?: number | null
+  /** When the saved route was planned, if it was not at the start of the walk. */
+  routePlannedAt?: Date | null
   onCheckIn: () => Promise<void>
   onExtend?: (minutes: number) => Promise<void>
   onCancel?: () => Promise<void>
@@ -40,6 +43,7 @@ function WalkScreen({
   sosControl,
   route = null,
   routeSeconds = null,
+  routePlannedAt = null,
   onCheckIn,
   onExtend = doNothing,
   onCancel = doNothing,
@@ -57,7 +61,14 @@ function WalkScreen({
   const contactNames = useWalkContactNames(isLate ? walk.id : null)
   const hasCheckedIn = walk.status === 'safe'
   const { isLocationOff, fixes } = useLocationUpdates(hasCheckedIn ? null : walk.id)
-  const prompts = useWalkPrompts({ walk, route, routeSeconds, fixes, now })
+  const plan = useWalkRoute(walk, route, routeSeconds, routePlannedAt)
+  const prompts = useWalkPrompts({
+    walk,
+    route: plan.route,
+    routeSeconds: plan.routeSeconds,
+    fixes,
+    now,
+  })
   const watchers = useWalkWatchers(hasCheckedIn ? null : walk.id)
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -100,12 +111,10 @@ function WalkScreen({
     <main className="walk-live">
       <WalkMap
         sosControl={sosControl}
-        route={route}
-        arrivalLabel={
-          routeSeconds
-            ? `Arrival ${formatClock(new Date(+walk.startedAt + routeSeconds * 1000))} · ${formatDuration(Math.ceil(routeSeconds / 60))} walk`
-            : undefined
-        }
+        route={plan.route}
+        routeSeconds={plan.routeSeconds}
+        arrivalLabel={plan.arrivalLabel}
+        onNewRoute={plan.changeRoute}
       />
 
       <section className={`walk-panel is-${timerPhase(walk.deadline, now)}`} aria-label="Your walk">
@@ -149,20 +158,23 @@ function WalkScreen({
       {prompts.isArrived && (
         <ArrivedSheet isBusy={isBusy} onHome={handleCheckIn} onNotYet={prompts.dismissArrival} />
       )}
-      {!prompts.isArrived && (prompts.suggestion !== null || isReviewingTime) && (
-        <RunningLateSheet
-          suggestion={prompts.suggestion ?? 10}
-          deadline={walk.deadline}
-          onExtend={onExtend}
-          onDismiss={() => {
-            prompts.dismissLate()
-            setIsReviewingTime(false)
-            const url = new URL(window.location.href)
-            url.searchParams.delete('reminder')
-            window.history.replaceState(null, '', url)
-          }}
-        />
-      )}
+      {!prompts.isArrived &&
+        (plan.extension !== null || prompts.suggestion !== null || isReviewingTime) && (
+          <RunningLateSheet
+            title={plan.extension !== null ? 'Your new route takes longer' : undefined}
+            suggestion={plan.extension ?? prompts.suggestion ?? 10}
+            deadline={walk.deadline}
+            onExtend={onExtend}
+            onDismiss={() => {
+              plan.clearExtension()
+              prompts.dismissLate()
+              setIsReviewingTime(false)
+              const url = new URL(window.location.href)
+              url.searchParams.delete('reminder')
+              window.history.replaceState(null, '', url)
+            }}
+          />
+        )}
     </main>
   )
 }

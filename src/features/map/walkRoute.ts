@@ -15,13 +15,25 @@ type SavedRoute = {
   walkId: string
   coordinates: LngLat[]
   seconds?: number
+  /** Set for a new route found during the walk; otherwise the walk's start counts. */
+  plannedAt?: string
 }
 
-export function saveWalkRoute(walkId: string, coordinates: LngLat[], seconds?: number): void {
+export function saveWalkRoute(
+  walkId: string,
+  coordinates: LngLat[],
+  seconds?: number,
+  plannedAt?: Date,
+): void {
   try {
     localStorage.setItem(
       storageKey,
-      JSON.stringify({ walkId, coordinates, seconds } satisfies SavedRoute),
+      JSON.stringify({
+        walkId,
+        coordinates,
+        seconds,
+        plannedAt: plannedAt?.toISOString(),
+      } satisfies SavedRoute),
     )
   } catch {
     // Storage is blocked (private mode): the walk shows no route.
@@ -46,6 +58,19 @@ export function loadWalkRouteSeconds(walkId: string): number | null {
       localStorage.getItem(storageKey) ?? 'null',
     ) as Partial<SavedRoute> | null
     return saved?.walkId === walkId && typeof saved.seconds === 'number' ? saved.seconds : null
+  } catch {
+    return null
+  }
+}
+
+export function loadWalkRoutePlannedAt(walkId: string): Date | null {
+  try {
+    const saved = JSON.parse(
+      localStorage.getItem(storageKey) ?? 'null',
+    ) as Partial<SavedRoute> | null
+    if (saved?.walkId !== walkId || typeof saved.plannedAt !== 'string') return null
+    const plannedAt = new Date(saved.plannedAt)
+    return Number.isNaN(plannedAt.getTime()) ? null : plannedAt
   } catch {
     return null
   }

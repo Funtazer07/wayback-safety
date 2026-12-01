@@ -4,7 +4,19 @@ import type { Walk } from './walk.ts'
 import WalkScreen from './WalkScreen.tsx'
 
 vi.mock('../../lib/supabase.ts', () => ({ supabase: null }))
-vi.mock('../map/WalkMap.tsx', () => ({ default: () => null }))
+const { shareWalkRoute } = vi.hoisted(() => ({ shareWalkRoute: vi.fn() }))
+vi.mock('./walk.ts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./walk.ts')>()),
+  shareWalkRoute,
+}))
+// The map needs WebGL. The stand-in keeps the props, so a test can play a new route.
+const map = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }))
+vi.mock('../map/WalkMap.tsx', () => ({
+  default: (props: Record<string, unknown>) => {
+    map.props = props
+    return null
+  },
+}))
 
 const walk: Walk = {
   id: 'walk-1',
@@ -235,4 +247,39 @@ test('an old push for a different walk does not open a time review', () => {
   render(<WalkScreen walk={walk} onCheckIn={vi.fn()} onDone={vi.fn()} />)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   window.history.replaceState(null, '', window.location.pathname)
+})
+
+test('a new route that gets the walker home after the check-in time offers extra time', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  // Due at 22:20. At 22:15 the new route takes 9 minutes: home at 22:24, 4 minutes late.
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  act(() => vi.setSystemTime(new Date('2026-10-06T22:15:00')))
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: 240 }))
+
+  expect(screen.getByRole('dialog', { name: 'Your new route takes longer' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Confirm +5 minutes' })).toBeInTheDocument()
+  expect(map.props?.arrivalLabel).toBe('Arrival 22:24 · 9 min walk')
+})
+
+test('the contacts are sent the new route, so they see the way the walker is coming now', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: 0 }))
+
+  expect(shareWalkRoute).toHaveBeenCalledWith('walk-1', straightRoute)
+})
+
+test('a new route that is shorter does not ask about time', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  act(() => vi.setSystemTime(new Date('2026-10-06T22:15:00')))
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: -60 }))
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
