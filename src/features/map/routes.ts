@@ -1,9 +1,12 @@
+
 import { supabase } from '../../lib/supabase.ts'
 import { sharedPart, type LngLat } from './geometry.ts'
 
 export type Route = {
   coordinates: LngLat[]
   duration: number
+  // added for scrum-160
+  safetyScore?: number | null
 }
 
 const maxRoutes = 3
@@ -13,7 +16,8 @@ const maxSharedPart = 0.7
 // The Edge Function asks for a walking and a cycle route, each with its own 12 second limit.
 const requestTimeout = 30_000
 
-type PlannerAnswer = { routes?: { coordinates?: unknown; duration?: unknown }[] }
+// added safetyScore to receive the score from the backend
+type PlannerAnswer = { routes?: { coordinates?: unknown; duration?: unknown; safetyScore?: unknown }[] }
 
 function client() {
   if (!supabase) throw new Error('The backend is not set up. See docs/backend.md.')
@@ -29,6 +33,17 @@ export function routesFromAnswer(answer: unknown): Route[] {
       coordinates: route.coordinates as LngLat[],
       duration: route.duration,
     }
+
+    // keep the safety score if its returned by the backend
+    if (
+      typeof route.safetyScore === 'number' &&
+      Number.isFinite(route.safetyScore)
+    ) {
+      candidate.safetyScore = route.safetyScore
+    } else if (route.safetyScore === null) {
+      candidate.safetyScore = null
+    }
+
     if (
       !unique.some((kept) => sharedPart(kept.coordinates, candidate.coordinates) > maxSharedPart)
     ) {
