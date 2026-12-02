@@ -27,13 +27,15 @@ export function useWalkRoute(
   // Minutes to offer when the new route gets the walker home after the check-in time.
   const [extension, setExtension] = useState<number | null>(null)
 
-  function changeRoute({ coordinates, seconds, extraSeconds }: NewRoute) {
+  function changeRoute({ coordinates, seconds, extraSeconds }: NewRoute, canAskAboutTime = true) {
     const plannedAt = new Date()
     setPlan({ coordinates, seconds, plannedAt })
     saveWalkRoute(walk.id, coordinates, seconds, plannedAt)
     // So the contacts see the way the walker is coming now. On failure they keep the old route.
     shareWalkRoute(walk.id, coordinates).catch(() => {})
-    const isLonger = extraSeconds === null || extraSeconds > 0
+    if (!canAskAboutTime) return
+    // Without the old walking time it may not be longer; the usual "Running late?" still works.
+    const isLonger = extraSeconds !== null && extraSeconds > 0
     const arrivesAt = new Date(plannedAt.getTime() + seconds * 1000)
     setExtension(isLonger ? extensionFor(arrivesAt, walk.deadline) : null)
   }

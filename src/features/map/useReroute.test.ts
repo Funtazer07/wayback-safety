@@ -124,3 +124,62 @@ test('when no route comes back it says so and waits a minute before it tries aga
   await act(async () => rerender({ position: offRoute() }))
   expect(invoke).toHaveBeenCalledTimes(2)
 })
+
+test('it takes the quickest route, also when the planner sends it second', async () => {
+  invoke.mockResolvedValue({
+    data: {
+      routes: [
+        {
+          coordinates: [
+            [5.475, 51.4415],
+            [5.47, 51.4415],
+            [5.47, 51.45],
+            [5.48, 51.45],
+            [5.48, 51.44],
+          ],
+          duration: 900,
+        },
+        { coordinates: newRoute, duration: 480 },
+      ],
+    },
+  })
+  const { rerender, onNewRoute } = renderReroute()
+
+  rerender({ position: offRoute() })
+  secondsLater(21)
+  await act(async () => rerender({ position: offRoute() }))
+
+  expect(onNewRoute).toHaveBeenCalledWith(expect.objectContaining({ seconds: 480 }))
+})
+
+test('a walker far from any street waits to reach the new route before it asks again', async () => {
+  // In the middle of a big square, about 220 m north of the old route.
+  const onSquare = (): UserPosition => ({ coordinates: [5.475, 51.442], accuracy: 10 })
+  const { rerender } = renderHook(
+    ({ route: shown, position }: { route: LngLat[]; position: UserPosition }) =>
+      useReroute({ route: shown, routeSeconds: 600, position, onNewRoute: vi.fn() }),
+    { initialProps: { route, position: onSquare() } },
+  )
+  secondsLater(21)
+  await act(async () => rerender({ route, position: onSquare() }))
+  expect(invoke).toHaveBeenCalledTimes(1)
+
+  // The new route starts on the street, about 110 m from the walker.
+  for (let i = 0; i < 5; i++) {
+    secondsLater(30)
+    await act(async () => rerender({ route: newRoute, position: onSquare() }))
+  }
+  expect(invoke).toHaveBeenCalledTimes(1)
+})
+
+test('close to the end of the route it does not look for a new one', async () => {
+  // About 65 m from the end and 55 m beside the route: crossing a courtyard to the door.
+  const nearDoor: UserPosition = { coordinates: [5.4795, 51.4405], accuracy: 10 }
+  const { rerender } = renderReroute()
+
+  rerender({ position: nearDoor })
+  secondsLater(21)
+  await act(async () => rerender({ position: { ...nearDoor } }))
+
+  expect(invoke).not.toHaveBeenCalled()
+})

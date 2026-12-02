@@ -39,8 +39,8 @@ in the same way. A walk started without a route shows the map without one.
 **A new route when the walker leaves the planned one** (`reroute.ts`, `useReroute.ts`). The phone
 compares each new GPS position with the route. When the walker is clearly away from the route for a
 short while, the app asks `plan-route` for a new route from where the walker is now to the end of
-the old route, and switches to it straight away, without asking. It takes the planner's first
-(quickest) route and does not offer a choice or count street lights: after one wrong turn that
+the old route, and switches to it straight away, without asking. It takes the quickest of the
+planner's routes and does not offer a choice or count street lights: after one wrong turn that
 route usually leads back to the planned one at the next corner, and a new "best lit" choice after
 every turn could send the walker around in circles (decided on 30 Nov). A notice at the top of the
 map says why, and stays until the walker closes it (SCRUM-14), for example: "You left the planned
@@ -50,7 +50,9 @@ arrival time under the map is then counted from the moment of the new route.
 If the new route takes longer than the rest of the old one, and the walker would now arrive at
 least 2 minutes after the check-in time, the "Running late?" sheet opens with the title "Your new
 route takes longer" and the same suggestion rule (see "Running late?" in
-[backend.md](backend.md)). The time only changes when the walker confirms.
+[backend.md](backend.md)). The time only changes when the walker confirms. When another sheet is
+already open, it keeps its own question. When the old walking time is not known, the usual
+"Running late?" decides instead. "Keep my time" here does not stop the usual "Running late?" later.
 
 The numbers, all _Assumptions_ to check in the test walk (SCRUM-153):
 
@@ -63,6 +65,9 @@ The numbers, all _Assumptions_ to check in the test walk (SCRUM-153):
   not change the route. A position back on the route starts the count again.
 - After a new route, or a failed try, the app waits **1 minute** before it asks again. A failed try
   says "Could not find a new route" and leaves the old route on the map.
+- A new route starts on the nearest street. When the walker is more than 50 m from it (a big
+  square, a car park), the app waits until they reach the new route before it asks again.
+- Within **100 m** of the end there is no new route: the walker may cross a courtyard to the door.
 
 The walk screen is kept calm, like a navigation app: the map takes most of the screen, and the
 panel under it shows the timer, the destination and **I'm home**. Extra-time controls and Cancel walk are

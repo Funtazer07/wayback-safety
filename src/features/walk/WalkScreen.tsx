@@ -104,6 +104,8 @@ function WalkScreen({
   }
 
   const isAlmostUp = timerPhase(walk.deadline, now) === 'almost-up'
+  const isSheetOpen =
+    prompts.isArrived || plan.extension !== null || prompts.suggestion !== null || isReviewingTime
 
   // A navigation screen: the map takes most of the phone, the panel under it keeps only what is
   // needed while walking. Reporting is the red button on the map (SCRUM-96).
@@ -114,7 +116,8 @@ function WalkScreen({
         route={plan.route}
         routeSeconds={plan.routeSeconds}
         arrivalLabel={plan.arrivalLabel}
-        onNewRoute={plan.changeRoute}
+        // A sheet that is already open keeps its question, so a tap never confirms another amount.
+        onNewRoute={(newRoute) => plan.changeRoute(newRoute, !isSheetOpen)}
       />
 
       <section className={`walk-panel is-${timerPhase(walk.deadline, now)}`} aria-label="Your walk">
@@ -156,7 +159,14 @@ function WalkScreen({
       </section>
 
       {prompts.isArrived && (
-        <ArrivedSheet isBusy={isBusy} onHome={handleCheckIn} onNotYet={prompts.dismissArrival} />
+        <ArrivedSheet
+          isBusy={isBusy}
+          onHome={handleCheckIn}
+          onNotYet={() => {
+            plan.clearExtension()
+            prompts.dismissArrival()
+          }}
+        />
       )}
       {!prompts.isArrived &&
         (plan.extension !== null || prompts.suggestion !== null || isReviewingTime) && (
@@ -166,8 +176,9 @@ function WalkScreen({
             deadline={walk.deadline}
             onExtend={onExtend}
             onDismiss={() => {
+              // "Keep my time" for a new route leaves the usual "Running late?" free to come later.
+              if (plan.extension === null || prompts.suggestion !== null) prompts.dismissLate()
               plan.clearExtension()
-              prompts.dismissLate()
               setIsReviewingTime(false)
               const url = new URL(window.location.href)
               url.searchParams.delete('reminder')

@@ -14,6 +14,8 @@ export const MAX_ACCURACY_METRES = 30
 export const OFF_ROUTE_MS = 20_000
 // After a new route, or a failed try, the walker gets time before the app asks again.
 export const RETRY_MS = 60_000
+// Close to the end the walker may cross a square or courtyard to the door, away from any street.
+export const NEAR_END_METRES = 100
 
 export type RouteCheck = 'on' | 'off' | 'unsure'
 

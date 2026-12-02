@@ -283,3 +283,44 @@ test('a new route that is shorter does not ask about time', () => {
 
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
+
+test('a new route does not change the question of a time review that is already open', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  window.history.replaceState(null, '', '?reminder=walk-1')
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  act(() => vi.setSystemTime(new Date('2026-10-06T22:15:00')))
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: 240 }))
+
+  expect(screen.getByRole('dialog', { name: 'Running late?' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Confirm +10 minutes' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Keep my time' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('a new route while "Are you home?" is open does not ask about time after "Not yet"', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  phoneAt(5.4797)
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  act(() => vi.setSystemTime(new Date('2026-10-06T22:15:00')))
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: 240 }))
+  fireEvent.click(screen.getByRole('button', { name: 'Not yet' }))
+
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('a new route without the old walking time leaves the question to the usual check', () => {
+  shareWalkRoute.mockResolvedValue(undefined)
+  render(<WalkScreen walk={walk} route={straightRoute} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  act(() => vi.setSystemTime(new Date('2026-10-06T22:15:00')))
+
+  const onNewRoute = map.props?.onNewRoute as (route: object) => void
+  act(() => onNewRoute({ coordinates: straightRoute, seconds: 540, extraSeconds: null }))
+
+  expect(
+    screen.queryByRole('dialog', { name: 'Your new route takes longer' }),
+  ).not.toBeInTheDocument()
+})
