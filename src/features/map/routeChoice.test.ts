@@ -121,3 +121,31 @@ test('expired reports do not affect a route and an empty answer has no recommend
   ).toBe(0)
   expect(recommendRoute([], [], now).index).toBe(-1)
 })
+
+test('the avoidance reason names an unsafe report before a newer quiet report', () => {
+  const routes = [onStreet(600, 90, 51.44), onStreet(660, 30, 51.45)]
+  const result = recommendRoute(
+    routes,
+    [
+      { ...unsafe, reportedAt: new Date(+now - 2 * 3_600_000) },
+      { ...unsafe, id: 'quiet', category: 'quiet', reportedAt: new Date(+now - 5 * 60_000) },
+    ],
+    now,
+  )
+  expect(result.index).toBe(1)
+  expect(result.avoidedReport?.id).toBe('unsafe')
+})
+
+test('the avoidance reason prefers remaining weight and then the newest report on a tie', () => {
+  const routes = [onStreet(600, 90, 51.44), onStreet(660, 30, 51.45)]
+  const dark = { ...unsafe, id: 'dark', category: 'dark_area' as const }
+  const newerOther = {
+    ...unsafe,
+    id: 'other',
+    category: 'other' as const,
+    reportedAt: new Date(+now - 5 * 60_000),
+  }
+  expect(recommendRoute(routes, [dark, newerOther], now).avoidedReport?.id).toBe('dark')
+  const newerDark = { ...dark, id: 'newer-dark', reportedAt: new Date(+now - 30 * 60_000) }
+  expect(recommendRoute(routes, [dark, newerDark], now).avoidedReport?.id).toBe('newer-dark')
+})

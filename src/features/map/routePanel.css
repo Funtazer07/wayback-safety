@@ -168,6 +168,11 @@
   display: none;
 }
 
+.route-description-group {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+}
 .route-description {
   grid-column: 1;
   grid-row: 2;

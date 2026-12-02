@@ -1,5 +1,5 @@
 import type { PlaceReport } from '../reports/reports.ts'
-import { scoreRouteReports, type RouteReportScore } from './routeReports.ts'
+import { reportWeight, scoreRouteReports, type RouteReportScore } from './routeReports.ts'
 import type { MeasuredRoute } from './lamps.ts'
 
 export function fastestIndex(routes: MeasuredRoute[]): number {
@@ -61,6 +61,11 @@ export function recommendRoute(
     )
     .flatMap((score) => score.reports)
     .filter((report) => !scores[index].reports.some((onRoute) => onRoute.id === report.id))
-    .sort((a, b) => b.reportedAt.getTime() - a.reportedAt.getTime())[0]
+    .sort(
+      (a, b) =>
+        Number(b.category === 'unsafe') - Number(a.category === 'unsafe') ||
+        reportWeight(b, now) - reportWeight(a, now) ||
+        b.reportedAt.getTime() - a.reportedAt.getTime(),
+    )[0]
   return { index, scores, avoidedReport, extraSeconds: routes[index].duration - fastest }
 }

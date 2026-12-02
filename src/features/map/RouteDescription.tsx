@@ -29,9 +29,8 @@ function RouteDescription({
 
   return (
     <>
-      <span className="route-description">
-        {description}
-        {children}
+      <span className="route-description-group">
+        <span className="route-description">{description}</span> {children}
       </span>
       <span className="route-tags">
         {darkStretchCount > 0 && (

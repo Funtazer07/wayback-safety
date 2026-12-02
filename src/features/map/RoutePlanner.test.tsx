@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { LngLat } from './geometry.ts'
 import type { MeasuredRoute } from './lamps.ts'
@@ -576,4 +576,56 @@ test('reports arriving after the route response still affect the initial suggest
     'aria-pressed',
     'true',
   )
+})
+
+test('only passing time updates the report age without changing the map route or card order', async () => {
+  const start = new Date('2026-12-02T22:00:00Z')
+  vi.useFakeTimers()
+  vi.setSystemTime(start)
+  try {
+    const longer = { ...viaCityCentre, duration: 780 }
+    services.fetchRoutes.mockResolvedValue([quickWay, longer])
+    services.measureRouteLamps.mockImplementation(async (route) =>
+      measured(route, route === quickWay ? 90 : 30),
+    )
+    services.fetchPlaceReports.mockResolvedValue([
+      {
+        id: 'unsafe',
+        category: 'unsafe',
+        coordinates: [5.4813, 51.4408],
+        reportedAt: new Date(+start - 179 * 60_000),
+      },
+      ...[1, 2, 3].map((id) => ({
+        id: String(id),
+        category: 'dark_area',
+        coordinates: [5.4791, 51.4408],
+        reportedAt: new Date(+start - 60 * 60_000),
+      })),
+    ])
+    await act(async () => {
+      render(<RoutePlanner onRouteChange={onRouteChange} />)
+    })
+    act(() => click('Tap Stratumseind'))
+    await act(async () => click('Tap the station'))
+    const list = screen.getByRole('region', { name: 'Choose a route' })
+    const before = within(list).getAllByRole('button')
+    expect(before[0]).toHaveTextContent('Avoids a spot reported 2 hours ago')
+    expect(onRouteChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ coordinates: longer.coordinates }),
+    )
+    const calls = onRouteChange.mock.calls.length
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+    })
+    const after = within(list).getAllByRole('button')
+    expect(after[0]).toBe(before[0])
+    expect(after[0]).toHaveTextContent('Avoids a spot reported 3 hours ago')
+    expect(after[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(after[1]).toHaveTextContent('Fastest')
+    expect(onRouteChange).toHaveBeenCalledTimes(calls)
+    expect(services.fetchRoutes).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+    vi.useRealTimers()
+  }
 })

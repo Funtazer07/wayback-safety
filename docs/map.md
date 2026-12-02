@@ -103,9 +103,12 @@ route stays suggested with this warning. No avoidance is claimed without a retur
 Older, unexpired reports can still affect the score with reduced weight.
 
 The existing routing service already requests alternatives; no additional provider or requests
-are needed. Scores use reports already loaded by the map. Ages and recommendations update every
-minute, and reports keep the existing five-minute refresh. A manual selection is preserved when
-reports refresh. All scoring happens on the phone; no report spots or extra location data are
+are needed. Scores use reports already loaded by the map. Report ages update every minute; recommendations are recalculated only when the routes or
+loaded reports change. Passing time alone does not switch the map's route or reorder cards.
+Reports keep the existing five-minute refresh. Only an explicit manual selection is preserved
+when reports refresh or a broken light causes replanning. If that chosen route is missing from
+the new answer, the recommendation is used again. The avoidance explanation names an unsafe
+report first, then the report with the greatest remaining weight, then the newest on a tie. All scoring happens on the phone; no report spots or extra location data are
 sent to the routing service, and no new data is stored. The timer, SOS controls and card styles
 are unchanged. Scores describe a route and reports, never a neighbourhood; no reports never means
 “safe”. Quiet remains disabled until its existing migration is applied.

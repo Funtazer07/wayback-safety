@@ -33,7 +33,7 @@ export function usePlanner(position: UserPosition | null, reports: PlaceReport[]
     const interval = window.setInterval(() => setNow(new Date()), 60_000)
     return () => window.clearInterval(interval)
   }, [])
-  const recommendation = useMemo(() => recommendRoute(routes, reports, now), [routes, reports, now])
+  const recommendation = useMemo(() => recommendRoute(routes, reports), [routes, reports])
   const recommended = routes[recommendation.index]
   const orderedRoutes = useMemo(
     () =>
@@ -51,7 +51,7 @@ export function usePlanner(position: UserPosition | null, reports: PlaceReport[]
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    const chosenRoute = keepChoice ? chosen : undefined
+    const chosenRoute = keepChoice && selectedIndex !== null ? routes[selectedIndex] : undefined
 
     if (!keepChoice) {
       setRoutes([])
@@ -76,14 +76,10 @@ export function usePlanner(position: UserPosition | null, reports: PlaceReport[]
 
       setNow(new Date())
       setRoutes(measured)
-      setSelectedIndex(
-        chosenRoute
-          ? Math.max(
-              0,
-              measured.findIndex((route) => isSameWay(chosenRoute.coordinates, route.coordinates)),
-            )
-          : null,
-      )
+      const kept = chosenRoute
+        ? measured.findIndex((route) => isSameWay(chosenRoute.coordinates, route.coordinates))
+        : -1
+      setSelectedIndex(kept >= 0 ? kept : null)
       if (!keepChoice) {
         setIsChoosing(true)
         setNewRoutes(measured)

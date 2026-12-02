@@ -20,6 +20,7 @@ function RouteChoiceReason({ index, recommendation, now }: RouteChoiceReasonProp
           {extraMinutes > 0 && ` · ${extraMinutes} min longer`}
         </span>
       )}
+      {avoided && (score?.recentCount ?? 0) > 0 && ' '}
       {(score?.recentCount ?? 0) > 0 && (
         <span className="route-description">
           {score.recentCount === 1
