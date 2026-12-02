@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { brokenPlaces, type BrokenLight } from './brokenLights.ts'
 import { isInEindhoven, isSameWay, type LngLat } from './geometry.ts'
 import { measureRouteLamps, type MeasuredRoute } from './lamps.ts'
-import { mostLightsFirst } from './routeChoice.ts'
+import type { PlaceReport } from '../reports/reports.ts'
+import { mostLightsFirst, recommendRoute } from './routeChoice.ts'
 import { fetchRoutes } from './routes.ts'
 import type { UserPosition } from './useUserPosition.ts'
 
@@ -11,13 +12,13 @@ type PlanOptions = {
   thankYou?: string
 }
 
-export function usePlanner(position: UserPosition | null) {
+export function usePlanner(position: UserPosition | null, reports: PlaceReport[]) {
   const [chosenStart, setChosenStart] = useState<LngLat | null>(null)
   const [destination, setDestination] = useState<LngLat | null>(null)
   // Shown on the walk screen and to the contacts: "Walking to …".
   const [destinationLabel, setDestinationLabel] = useState('')
   const [routes, setRoutes] = useState<MeasuredRoute[]>([])
-  const [selectedIndex, setSelectedIndex] = useState(0)
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
   const [isChoosing, setIsChoosing] = useState(false)
   const [status, setStatus] = useState('')
   // Planning again after a report does not change this, so the map does not move.
@@ -27,6 +28,21 @@ export function usePlanner(position: UserPosition | null) {
 
   useEffect(() => () => request.current?.abort(), [])
 
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(new Date()), 60_000)
+    return () => window.clearInterval(interval)
+  }, [])
+  const recommendation = useMemo(() => recommendRoute(routes, reports, now), [routes, reports, now])
+  const recommended = routes[recommendation.index]
+  const orderedRoutes = useMemo(
+    () =>
+      recommended ? [recommended, ...routes.filter((route) => route !== recommended)] : routes,
+    [routes, recommended],
+  )
+  const chosen = routes[selectedIndex ?? recommendation.index]
+  const shownIndex = Math.max(0, orderedRoutes.indexOf(chosen))
+
   const start =
     chosenStart ?? (position && isInEindhoven(position.coordinates) ? position.coordinates : null)
 
@@ -35,7 +51,7 @@ export function usePlanner(position: UserPosition | null) {
     request.current?.abort()
     const controller = new AbortController()
     request.current = controller
-    const chosenRoute = keepChoice ? routes[selectedIndex] : undefined
+    const chosenRoute = keepChoice ? chosen : undefined
 
     if (!keepChoice) {
       setRoutes([])
@@ -58,6 +74,7 @@ export function usePlanner(position: UserPosition | null) {
       )
       if (controller.signal.aborted) return
 
+      setNow(new Date())
       setRoutes(measured)
       setSelectedIndex(
         chosenRoute
@@ -65,7 +82,7 @@ export function usePlanner(position: UserPosition | null) {
               0,
               measured.findIndex((route) => isSameWay(chosenRoute.coordinates, route.coordinates)),
             )
-          : 0,
+          : null,
       )
       if (!keepChoice) {
         setIsChoosing(true)
@@ -115,7 +132,7 @@ export function usePlanner(position: UserPosition | null) {
   }
 
   function selectRoute(index: number) {
-    setSelectedIndex(index)
+    setSelectedIndex(routes.indexOf(orderedRoutes[index]))
     setIsChoosing(false)
   }
 
@@ -126,6 +143,7 @@ export function usePlanner(position: UserPosition | null) {
     setDestination(null)
     setDestinationLabel('')
     setRoutes([])
+    setSelectedIndex(null)
     setIsChoosing(false)
     setStatus('')
   }
@@ -135,8 +153,14 @@ export function usePlanner(position: UserPosition | null) {
     start,
     destination,
     destinationLabel,
-    routes,
-    selectedIndex,
+    routes: orderedRoutes,
+    selectedIndex: shownIndex,
+    recommendation: {
+      ...recommendation,
+      index: recommended ? 0 : -1,
+      scores: orderedRoutes.map((route) => recommendation.scores[routes.indexOf(route)]),
+    },
+    now,
     isChoosing,
     status,
     newRoutes,

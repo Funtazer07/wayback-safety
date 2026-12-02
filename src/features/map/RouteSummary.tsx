@@ -1,3 +1,5 @@
+import RouteChoiceReason from './RouteChoiceReason.tsx'
+import type { RouteRecommendation } from './routeChoice.ts'
 import { formatDistance, formatMinutes } from './formatRoute.ts'
 import type { MeasuredRoute } from './lamps.ts'
 import RouteBadges from './RouteBadges.tsx'
@@ -9,10 +11,19 @@ type RouteSummaryProps = {
   routes: MeasuredRoute[]
   selectedIndex: number
   reports?: RouteReports[]
+  recommendation?: RouteRecommendation
+  now?: Date
   onShowAll: () => void
 }
 
-function RouteSummary({ routes, selectedIndex, onShowAll, reports = [] }: RouteSummaryProps) {
+function RouteSummary({
+  routes,
+  selectedIndex,
+  onShowAll,
+  reports = [],
+  recommendation,
+  now,
+}: RouteSummaryProps) {
   const route = routes[selectedIndex]
 
   return (
@@ -30,7 +41,9 @@ function RouteSummary({ routes, selectedIndex, onShowAll, reports = [] }: RouteS
           brokenCount={route.brokenCount}
           darkStretchCount={route.darkStretches.length}
           reports={reports[selectedIndex]}
-        />
+        >
+          <RouteChoiceReason index={selectedIndex} recommendation={recommendation} now={now} />
+        </RouteDescription>
       </p>
       <button type="button" onClick={onShowAll}>
         Other routes

@@ -1,3 +1,5 @@
+import RouteChoiceReason from './RouteChoiceReason.tsx'
+import type { RouteRecommendation } from './routeChoice.ts'
 import { formatDistance, formatMinutes } from './formatRoute.ts'
 import type { MeasuredRoute } from './lamps.ts'
 import RouteBadges from './RouteBadges.tsx'
@@ -9,6 +11,8 @@ type RouteListProps = {
   routes: MeasuredRoute[]
   selectedIndex: number
   reports?: RouteReports[]
+  recommendation?: RouteRecommendation
+  now?: Date
   onSelect: (index: number) => void
 }
 
@@ -18,7 +22,14 @@ function brokenText(count: number): string {
     : `${count} lights on this route are reported broken`
 }
 
-function RouteList({ routes, selectedIndex, onSelect, reports = [] }: RouteListProps) {
+function RouteList({
+  routes,
+  selectedIndex,
+  onSelect,
+  reports = [],
+  recommendation,
+  now,
+}: RouteListProps) {
   const fastest = fastestIndex(routes)
   const mostLights = mostLightsIndex(routes)
 
@@ -52,7 +63,9 @@ function RouteList({ routes, selectedIndex, onSelect, reports = [] }: RouteListP
               brokenCount={route.brokenCount}
               darkStretchCount={route.darkStretches.length}
               reports={reports[index]}
-            />
+            >
+              <RouteChoiceReason index={index} recommendation={recommendation} now={now} />
+            </RouteDescription>
             <span className="route-line route-measurements">
               <span className="route-lights">
                 {route.lampCount} lights, {Math.round(route.lampsPerKm)} per km
