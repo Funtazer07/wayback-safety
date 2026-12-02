@@ -101,11 +101,13 @@ function App() {
     return (
       <AcceptInviteScreen
         token={inviteToken}
+        // Home, not Contacts: testers who came in through an invite did not understand the app
+        // until they found the map. The new contact is on the Contacts tab.
         onClose={() => {
           forgetInviteToken()
           setInviteToken(null)
-          setTab('contacts')
-          setIsCircleOpen(true)
+          setTab('places')
+          setIsCircleOpen(false)
         }}
       />
     )

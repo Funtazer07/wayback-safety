@@ -291,7 +291,9 @@ Built in SCRUM-60 from the prototype:
 - **Accepting** (screen 09's "Sam invited you", `AcceptInviteScreen.tsx`): opening the link shows
   who invited them, what accepting means, and Accept or Decline. After accepting, the app offers to
   turn on notifications; the system question only appears after that tap. The `?invite=` part of
-  the link is kept in the browser tab while signing in, like `?walk=`.
+  the link is kept in the browser tab while signing in, like `?walk=`. **Done** (or Decline) leads to
+  Home, the map (SCRUM-163): in the Sprint 4 user test, testers who landed on the Contacts tab did
+  not understand the app until they found the map. The new contact is on the Contacts tab.
 - **Start a walk** (screen 04, `ContactToggles.tsx`): "Notify these trusted contacts" with a switch
   per contact who accepted. All are on by default; the ones that are on follow this walk.
 

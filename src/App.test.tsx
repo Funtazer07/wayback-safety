@@ -469,7 +469,32 @@ test('the bottom bar switches between Home, Contacts and Account', async () => {
   expect(screen.getByRole('button', { name: 'Home' })).toBeInTheDocument()
 })
 
-test('opening an invite link asks the contact to accept, then shows their contacts', async () => {
+test('after accepting an invite the user lands on Home, and the new contact is on the Contacts tab', async () => {
+  window.history.replaceState(null, '', '/?invite=0ddc2e61-c2a8-4dc4-9586-6656c2bdc63a')
+  profile.fetchProfile.mockResolvedValue({ displayName: 'Sam' })
+  contactsApi.fetchInvite.mockResolvedValue({ inviterName: 'Anna', expiresAt: new Date() })
+  contactsApi.acceptInvite.mockResolvedValue(undefined)
+  contactsApi.fetchContacts.mockResolvedValue([
+    { id: 'c-anna', label: 'Anna', status: 'accepted', inviteExpiresAt: null },
+  ])
+  renderApp(loggedIn)
+
+  expect(await screen.findByRole('heading', { name: 'Anna invited you' })).toBeInTheDocument()
+  click('Accept')
+  fireEvent.click(await screen.findByRole('button', { name: 'Done' }))
+
+  expect(await screen.findByRole('button', { name: 'Home' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
+  expect(contactsApi.acceptInvite).toHaveBeenCalledWith('0ddc2e61-c2a8-4dc4-9586-6656c2bdc63a')
+
+  click('Contacts')
+  fireEvent.click(await screen.findByRole('button', { name: /Trusted contacts/ }))
+  expect(await screen.findByText('Anna')).toBeInTheDocument()
+})
+
+test('declining an invite also leads to Home', async () => {
   window.history.replaceState(null, '', '/?invite=0ddc2e61-c2a8-4dc4-9586-6656c2bdc63a')
   profile.fetchProfile.mockResolvedValue({ displayName: 'Sam' })
   contactsApi.fetchInvite.mockResolvedValue({ inviterName: 'Anna', expiresAt: new Date() })
@@ -479,7 +504,10 @@ test('opening an invite link asks the contact to accept, then shows their contac
   expect(await screen.findByRole('heading', { name: 'Anna invited you' })).toBeInTheDocument()
   click('Decline')
 
-  expect(await screen.findByRole('heading', { name: 'Trusted contacts' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Home' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  )
 })
 
 test('an invite link opened before signing in says who sent it on the welcome screen', async () => {
