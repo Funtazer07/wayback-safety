@@ -169,6 +169,12 @@ memory only.
   is then a straight line × 1.3); "moving" is 30 m between recent positions and 20 m closer; the
   pace is the route planner's time, otherwise 4.7 km/h. The route's walking time is kept with the
   route on the phone (`walkRoute.ts`).
+- **A new route** (SCRUM-152): when the walker leaves the route, the phone asks for a new one from
+  where they are now (see "During a walk" in [map.md](map.md)). Only that one position and the end
+  of the route go to `plan-route`, which does not store them. If the new route would bring the
+  walker home at least 2 minutes after the check-in time, "Running late?" is asked with the title
+  "Your new route takes longer". The new route replaces the shared one, so the contacts see it too
+  (see "The contact's view").
 
 **Extending** adds minutes to the deadline. If the deadline has already passed, for example during
 the "Are you OK?" grace period, the minutes count from now instead, so the user really gets the
@@ -691,6 +697,11 @@ a route shows no map. A route that leaves Eindhoven is not shown, because the ma
 The route is erased by a trigger as soon as the walk is checked in, cancelled or becomes overdue.
 Tested by `supabase/tests/shared_walk_route_test.sql`. To set it up: run
 `0023_shared_walk_route.sql`.
+When the walker leaves the route, the app switches to a new route and sends it with the same
+`share_walk_route` (SCRUM-152, decided on 30 Nov), so the contacts see the way the walker is coming
+now. That new route starts where the walker was when they left the old one, so it tells the
+contacts roughly where the walker was then. It is still not a live position: it is not updated
+while the walker follows the route. No database change was needed.
 Before 26 Oct only the alert had a link, so tapping the others only brought the app to the front.
 
 **"I'm watching" (SCRUM-114).** While the walk is on the way, the contact's screen has a button

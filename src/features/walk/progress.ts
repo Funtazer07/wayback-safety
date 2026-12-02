@@ -80,9 +80,12 @@ export function suggestedExtension({
 
   const routeMetres = lineLength(route.map(metresFrom(route[0])))
   const speed = routeSeconds && routeMetres > 0 ? routeMetres / routeSeconds : DEFAULT_SPEED
-  const arrivesAt = now.getTime() + (leftNow / speed) * 1000
-  const lateMinutes = (arrivesAt - deadline.getTime()) / 60_000
-  if (lateMinutes < LATE_MINUTES) return null
+  return extensionFor(new Date(now.getTime() + (leftNow / speed) * 1000), deadline)
+}
 
+/** Minutes to suggest for someone who arrives at this time, or null when that is in time. */
+export function extensionFor(arrivesAt: Date, deadline: Date): number | null {
+  const lateMinutes = (arrivesAt.getTime() - deadline.getTime()) / 60_000
+  if (lateMinutes < LATE_MINUTES) return null
   return Math.min(MAX_SUGGESTION, Math.ceil(lateMinutes / 5) * 5)
 }

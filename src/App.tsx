@@ -17,6 +17,7 @@ import type { LngLat } from './features/map/geometry.ts'
 import {
   clearWalkRoute,
   loadWalkRoute,
+  loadWalkRoutePlannedAt,
   loadWalkRouteSeconds,
   saveWalkRoute,
   type PlannedRoute,
@@ -132,6 +133,7 @@ function App() {
           sosControl={<SosControl walk={walk} onSend={sendSos} />}
           route={loadWalkRoute(walk.id)}
           routeSeconds={loadWalkRouteSeconds(walk.id)}
+          routePlannedAt={loadWalkRoutePlannedAt(walk.id)}
           onCheckIn={checkIn}
           onExtend={extendWalk}
           onCancel={async () => {

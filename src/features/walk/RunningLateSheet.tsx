@@ -3,13 +3,20 @@ import { addMinutes, formatClock } from './time.ts'
 import { EXTEND_CHOICES } from './WalkActions.tsx'
 
 type RunningLateSheetProps = {
+  title?: string
   suggestion: number
   deadline: Date
   onExtend: (minutes: number) => Promise<void>
   onDismiss: () => void
 }
 
-function RunningLateSheet({ suggestion, deadline, onExtend, onDismiss }: RunningLateSheetProps) {
+function RunningLateSheet({
+  title = 'Running late?',
+  suggestion,
+  deadline,
+  onExtend,
+  onDismiss,
+}: RunningLateSheetProps) {
   const [isBusy, setIsBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -34,7 +41,7 @@ function RunningLateSheet({ suggestion, deadline, onExtend, onDismiss }: Running
         aria-labelledby="walk-late-title"
       >
         <div>
-          <h2 id="walk-late-title">Running late?</h2>
+          <h2 id="walk-late-title">{title}</h2>
           <p className="small">Your timer changes only when you confirm.</p>
         </div>
         <div className="card">
