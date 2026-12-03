@@ -6,6 +6,8 @@ import MapView from './MapView.tsx'
 import type { CameraMove } from './moveCamera.ts'
 import ReportSheets from './ReportSheets.tsx'
 import { useReporting } from './useReporting.ts'
+import RouteNotice from './RouteNotice.tsx'
+import { useReroute, type NewRoute } from './useReroute.ts'
 import { useUserPosition } from './useUserPosition.ts'
 import locationIcon from '../../assets/day/location.png'
 import reportIcon from '../../assets/day/report.png'
@@ -17,25 +19,35 @@ import './map.css'
 type WalkMapProps = {
   sosControl?: ReactNode
   route: LngLat[] | null
+  routeSeconds?: number | null
   arrivalLabel?: string
+  onNewRoute?: (route: NewRoute) => void
 }
 
-function WalkMap({ route, arrivalLabel, sosControl }: WalkMapProps) {
+function fitRoute(route: LngLat[]): CameraMove {
+  return {
+    id: Date.now(),
+    kind: 'fit',
+    coordinates: route,
+    padding: { top: 48, bottom: 48, left: 32, right: 32 },
+  }
+}
+
+function WalkMap({
+  route,
+  routeSeconds = null,
+  arrivalLabel,
+  sosControl,
+  onNewRoute = () => {},
+}: WalkMapProps) {
   const { position, isUnavailable, start } = useUserPosition()
   const [thankYou, setThankYou] = useState('')
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const reporting = useReporting((_lights, message) => setThankYou(message))
-  const [camera, setCamera] = useState<CameraMove | null>(() =>
-    route
-      ? {
-          id: Date.now(),
-          kind: 'fit',
-          coordinates: route,
-          padding: { top: 48, bottom: 48, left: 32, right: 32 },
-        }
-      : null,
-  )
+  const [camera, setCamera] = useState<CameraMove | null>(() => (route ? fitRoute(route) : null))
   const hasMoved = useRef(route !== null)
+  const shownRoute = useRef(route)
+  const reroute = useReroute({ route, routeSeconds, position, onNewRoute })
   const recent = useRecentReports({
     placeReports: reporting.placeReports,
     brokenLights: reporting.brokenLights,
@@ -45,6 +57,12 @@ function WalkMap({ route, arrivalLabel, sosControl }: WalkMapProps) {
   })
 
   useEffect(() => start(), [start])
+
+  useEffect(() => {
+    if (!route || route === shownRoute.current) return
+    shownRoute.current = route
+    setCamera(fitRoute(route))
+  }, [route])
 
   useEffect(() => {
     if (hasMoved.current || !position || !isInEindhoven(position.coordinates)) return
@@ -79,11 +97,14 @@ function WalkMap({ route, arrivalLabel, sosControl }: WalkMapProps) {
         onBrokenLightTap={reporting.showLight}
         onPlaceReportTap={reporting.showPlaceReport}
       />
-      {thankYou && (
+      {(thankYou || reroute.notice) && (
         <div className="map-top">
-          <p className="map-toast" role="status">
-            {thankYou}
-          </p>
+          {thankYou && (
+            <p className="map-toast" role="status">
+              {thankYou}
+            </p>
+          )}
+          {reroute.notice && <RouteNotice text={reroute.notice} onClose={reroute.dismissNotice} />}
         </div>
       )}
       {!reporting.isSheetOpen && !isReportingPlace && (
