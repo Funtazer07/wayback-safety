@@ -342,7 +342,8 @@ Route captions use reports within 100 m of a route (Assumption: includes the unc
 rounded spot). `Quiet` means at least one nearby quiet/empty report. `More quiet` means the highest
 number of those reports per km among routes with differing, non-zero quiet-report densities.
 It does not measure noise, count people, or mean that routes without reports are busy or unsafe.
-Darkness and unsafe tags are explicitly worded as user reports. Route ranking is unchanged.
+Darkness and unsafe tags are explicitly worded as user reports. Route ranking now also uses these already-loaded reports with fading weights and a detour
+limit; see the Safety score section in [map.md](map.md). No database change is needed.
 
 - **Broken street light** (the map, see [map.md](map.md)): one lamp from the register, saved at
   the lamp's own spot with its street.

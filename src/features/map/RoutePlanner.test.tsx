@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { LngLat } from './geometry.ts'
 import type { MeasuredRoute } from './lamps.ts'
@@ -285,7 +285,7 @@ test('Start over empties the search bar', async () => {
   expect(screen.getByRole('searchbox')).toHaveValue('')
 })
 
-test('a user picks a start and a destination and gets the routes, most street lights first', async () => {
+test('a user picks a start and a destination and gets the recommended route first while longer alternatives remain available', async () => {
   render(<RoutePlanner onRouteChange={onRouteChange} />)
   expect(screen.getByText('Tap the map where you start, or use My location.')).toBeInTheDocument()
 
@@ -295,9 +295,10 @@ test('a user picks a start and a destination and gets the routes, most street li
 
   const list = await screen.findByRole('region', { name: 'Choose a route' })
   const [first, second] = within(list).getAllByRole('button')
-  expect(first).toHaveTextContent('Most street lights')
-  expect(first).toHaveTextContent('91 lights')
-  expect(second).toHaveTextContent('Fastest')
+  expect(first).toHaveTextContent('Fastest')
+  expect(first).toHaveAttribute('aria-pressed', 'true')
+  expect(second).toHaveTextContent('Most street lights')
+  expect(second).toHaveTextContent('91 lights')
   expect(services.fetchRoutes).toHaveBeenCalledWith(
     [5.4791, 51.4385],
     [5.4797, 51.4433],
@@ -402,8 +403,8 @@ test('tells which route is on the map, so the walk can show it', async () => {
   await waitFor(() =>
     expect(onRouteChange).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        coordinates: viaCityCentre.coordinates,
-        seconds: viaCityCentre.duration,
+        coordinates: quickWay.coordinates,
+        seconds: quickWay.duration,
         metres: expect.any(Number),
       }),
     ),
@@ -437,7 +438,12 @@ test('route reports appear on the matching route and remain in its selected summ
   services.fetchPlaceReports.mockResolvedValue([
     { id: 'quiet', category: 'quiet', coordinates: [5.4813, 51.4408], reportedAt: new Date() },
     { id: 'dark', category: 'dark_area', coordinates: [5.4813, 51.4408], reportedAt: new Date() },
-    { id: 'unsafe', category: 'unsafe', coordinates: [5.4791, 51.4408], reportedAt: new Date() },
+    {
+      id: 'unsafe',
+      category: 'unsafe',
+      coordinates: [5.4791, 51.4408],
+      reportedAt: new Date(Date.now() - 60_000),
+    },
   ])
   render(<RoutePlanner onRouteChange={onRouteChange} />)
   click('Tap Stratumseind')
@@ -445,11 +451,11 @@ test('route reports appear on the matching route and remain in its selected summ
   const list = await screen.findByRole('region', { name: 'Choose a route' })
   await waitFor(() => expect(within(list).getByText('Quiet')).toBeInTheDocument())
   const [first, second] = within(list).getAllByRole('button')
-  expect(first).toHaveTextContent('Reported unsafe')
-  expect(first).not.toHaveTextContent('Quiet')
-  expect(second).toHaveTextContent('Quiet')
-  expect(second).toHaveTextContent('Less light reported')
-  fireEvent.click(second)
+  expect(second).toHaveTextContent('Reported unsafe')
+  expect(second).not.toHaveTextContent('Quiet')
+  expect(first).toHaveTextContent('Quiet')
+  expect(first).toHaveTextContent('Less light reported')
+  fireEvent.click(first)
   const summary = screen.getByRole('region', { name: 'Your route' })
   expect(summary).toHaveTextContent('Quiet')
   expect(summary).toHaveTextContent('Less light reported')
@@ -466,4 +472,160 @@ test('SOS and Report share a control row anchored above the route panel', async 
   const controls = screen.getByRole('button', { name: 'Report' }).parentElement
   expect(controls).toContainElement(screen.getByRole('button', { name: 'SOS' }))
   expect(controls?.parentElement).toHaveClass('map-bottom')
+})
+
+test('a recent report changes the suggested route and the explanation survives selecting it', async () => {
+  const longer = { ...viaCityCentre, duration: 780 }
+  services.fetchRoutes.mockResolvedValue([quickWay, longer])
+  services.measureRouteLamps.mockImplementation(async (route) =>
+    measured(route, route === quickWay ? 90 : 30),
+  )
+  services.fetchPlaceReports.mockResolvedValue([
+    {
+      id: 'unsafe',
+      category: 'unsafe',
+      coordinates: [5.4813, 51.4408],
+      reportedAt: new Date(Date.now() - 20 * 60_000),
+    },
+  ])
+  render(<RoutePlanner onRouteChange={onRouteChange} />)
+  click('Tap Stratumseind')
+  click('Tap the station')
+  const list = await screen.findByRole('region', { name: 'Choose a route' })
+  await waitFor(() =>
+    expect(within(list).getByText(/Avoids a spot reported 20 minutes ago/)).toBeInTheDocument(),
+  )
+  const [recommended, fastest] = within(list).getAllByRole('button')
+  expect(recommended).toHaveTextContent('2 min longer')
+  expect(recommended).toHaveAttribute('aria-pressed', 'true')
+  expect(fastest).toHaveTextContent('1 recent report on this route')
+  fireEvent.click(recommended)
+  expect(screen.getByRole('region', { name: 'Your route' })).toHaveTextContent(
+    'Avoids a spot reported 20 minutes ago',
+  )
+  click('Other routes')
+  fireEvent.click(screen.getByRole('button', { name: /Fastest/ }))
+  expect(screen.getByRole('region', { name: 'Your route' })).toHaveTextContent(
+    '1 recent report on this route',
+  )
+})
+
+test('a report loaded after planning updates the suggestion without overwriting a manual choice', async () => {
+  let loadReports: (reports: unknown[]) => void = () => {}
+  services.fetchPlaceReports.mockReturnValue(
+    new Promise((resolve) => {
+      loadReports = resolve
+    }),
+  )
+  render(<RoutePlanner onRouteChange={onRouteChange} />)
+  click('Tap Stratumseind')
+  click('Tap the station')
+  await screen.findByRole('region', { name: 'Choose a route' })
+  fireEvent.click(screen.getByRole('button', { name: /Most street lights/ }))
+  loadReports([
+    {
+      id: 'unsafe',
+      category: 'unsafe',
+      coordinates: [5.4791, 51.4408],
+      reportedAt: new Date(Date.now() - 60_000),
+    },
+  ])
+  await waitFor(() =>
+    expect(screen.getByRole('region', { name: 'Your route' })).toHaveTextContent(
+      '1 recent report on this route',
+    ),
+  )
+  expect(onRouteChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ coordinates: viaCityCentre.coordinates }),
+  )
+})
+
+test('reports arriving after the route response still affect the initial suggestion', async () => {
+  let loadReports: (reports: unknown[]) => void = () => {}
+  services.fetchPlaceReports.mockReturnValue(
+    new Promise((resolve) => {
+      loadReports = resolve
+    }),
+  )
+  const longer = { ...viaCityCentre, duration: 780 }
+  services.fetchRoutes.mockResolvedValue([quickWay, longer])
+  services.measureRouteLamps.mockImplementation(async (route) =>
+    measured(route, route === quickWay ? 90 : 30),
+  )
+  render(<RoutePlanner onRouteChange={onRouteChange} />)
+  click('Tap Stratumseind')
+  click('Tap the station')
+  await screen.findByRole('region', { name: 'Choose a route' })
+  expect(onRouteChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({ coordinates: quickWay.coordinates }),
+  )
+  loadReports([
+    {
+      id: 'late',
+      category: 'unsafe',
+      coordinates: [5.4813, 51.4408],
+      reportedAt: new Date(Date.now() - 60_000),
+    },
+  ])
+  await waitFor(() =>
+    expect(onRouteChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ coordinates: longer.coordinates }),
+    ),
+  )
+  expect(screen.getByRole('button', { name: /Avoids a spot/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+})
+
+test('only passing time updates the report age without changing the map route or card order', async () => {
+  const start = new Date('2026-12-02T22:00:00Z')
+  vi.useFakeTimers()
+  vi.setSystemTime(start)
+  try {
+    const longer = { ...viaCityCentre, duration: 780 }
+    services.fetchRoutes.mockResolvedValue([quickWay, longer])
+    services.measureRouteLamps.mockImplementation(async (route) =>
+      measured(route, route === quickWay ? 90 : 30),
+    )
+    services.fetchPlaceReports.mockResolvedValue([
+      {
+        id: 'unsafe',
+        category: 'unsafe',
+        coordinates: [5.4813, 51.4408],
+        reportedAt: new Date(+start - 179 * 60_000),
+      },
+      ...[1, 2, 3].map((id) => ({
+        id: String(id),
+        category: 'dark_area',
+        coordinates: [5.4791, 51.4408],
+        reportedAt: new Date(+start - 60 * 60_000),
+      })),
+    ])
+    await act(async () => {
+      render(<RoutePlanner onRouteChange={onRouteChange} />)
+    })
+    act(() => click('Tap Stratumseind'))
+    await act(async () => click('Tap the station'))
+    const list = screen.getByRole('region', { name: 'Choose a route' })
+    const before = within(list).getAllByRole('button')
+    expect(before[0]).toHaveTextContent('Avoids a spot reported 2 hours ago')
+    expect(onRouteChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ coordinates: longer.coordinates }),
+    )
+    const calls = onRouteChange.mock.calls.length
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2 * 60_000)
+    })
+    const after = within(list).getAllByRole('button')
+    expect(after[0]).toBe(before[0])
+    expect(after[0]).toHaveTextContent('Avoids a spot reported 3 hours ago')
+    expect(after[0]).toHaveAttribute('aria-pressed', 'true')
+    expect(after[1]).toHaveTextContent('Fastest')
+    expect(onRouteChange).toHaveBeenCalledTimes(calls)
+    expect(services.fetchRoutes).toHaveBeenCalledTimes(1)
+  } finally {
+    cleanup()
+    vi.useRealTimers()
+  }
 })

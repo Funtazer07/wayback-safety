@@ -16,6 +16,7 @@ import RouteDrawer from './RouteDrawer.tsx'
 import { reportsAlongRoutes } from './routeReports.ts'
 import RouteSummary from './RouteSummary.tsx'
 import { useIsAfterDusk } from './useIsAfterDusk.ts'
+import type { BrokenLight } from './brokenLights.ts'
 import { usePlanner } from './usePlanner.ts'
 import { useRecentReports } from './useRecentReports.ts'
 import { useReporting } from './useReporting.ts'
@@ -36,8 +37,11 @@ type RoutePlannerProps = {
 function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RoutePlannerProps) {
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const location = useUserPosition()
-  const planner = usePlanner(location.position)
-  const reporting = useReporting((lights, thankYou) => planner.replan(lights, thankYou))
+  const reporting = useReporting(afterReport)
+  const planner = usePlanner(location.position, reporting.placeReports)
+  function afterReport(lights: BrokenLight[], thankYou: string) {
+    planner.replan(lights, thankYou)
+  }
   const [camera, setCamera] = useState<CameraMove | null>(null)
   const [isLocating, setIsLocating] = useState(false)
   const [searchKey, setSearchKey] = useState(0)
@@ -251,6 +255,8 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
                 routes={routesNow}
                 selectedIndex={planner.selectedIndex}
                 reports={routeReports}
+                recommendation={planner.recommendation}
+                now={planner.now}
                 onSelect={planner.selectRoute}
               />
             ) : (
@@ -258,6 +264,8 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
                 routes={routesNow}
                 selectedIndex={planner.selectedIndex}
                 reports={routeReports}
+                recommendation={planner.recommendation}
+                now={planner.now}
                 onShowAll={planner.showAllRoutes}
               />
             )}

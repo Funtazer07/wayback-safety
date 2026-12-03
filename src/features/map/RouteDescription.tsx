@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { darkStretchLength } from './lamps.ts'
 import type { RouteReports } from './routeReports.ts'
 
@@ -6,6 +7,7 @@ type RouteDescriptionProps = {
   isFastest: boolean
   brokenCount: number
   darkStretchCount: number
+  children?: ReactNode
   reports?: RouteReports
 }
 
@@ -15,6 +17,7 @@ function RouteDescription({
   brokenCount,
   darkStretchCount,
   reports,
+  children,
 }: RouteDescriptionProps) {
   const description = isMostLights
     ? isFastest
@@ -26,7 +29,9 @@ function RouteDescription({
 
   return (
     <>
-      <span className="route-description">{description}</span>
+      <span className="route-description-group">
+        <span className="route-description">{description}</span> {children}
+      </span>
       <span className="route-tags">
         {darkStretchCount > 0 && (
           <span

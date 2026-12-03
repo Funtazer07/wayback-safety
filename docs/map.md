@@ -26,8 +26,8 @@ prototype (`maplibre-prototype-v3.html`), which was tested with the client first
    choice (_Assumption:_ 70%, to check again with users). So sometimes only one or two routes are
    shown.
 
-3. A list shows the routes, the one with the most street lights first, labelled **Most street
-   lights** and **Fastest**. Choosing a route closes the list and leaves a short bar with
+3. A list shows the recommended route first, considering reports and the detour limit below.
+   The existing **Most street lights** and **Fastest** labels still describe those properties. Choosing a route closes the list and leaves a short bar with
    **Other routes**.
 4. Press and hold the map (right-click on a laptop) to report a **broken street light**. The app
    looks up the nearest light in the register, so one tap reports it.
@@ -98,6 +98,52 @@ Code: `lamps.ts`, `routeChoice.ts`, `geometry.ts`.
 
 The register says where lamps stand, not whether they are on. The app says "registered street
 lights" and never that a light is on.
+
+### Safety score
+
+The rules follow Andrejs Dvoskins's research, _Weighing reports and limiting detours in the
+route choice_ (SCRUM-159). They are implemented in `routeReports.ts` and `routeChoice.ts`.
+_Assumption:_ the proposed points, three-hour window, three-report cap, three-point margin and
+detour limits still need validation with three users, as the research recommends.
+
+| Category                       | Points | Lifetime                                 |
+| ------------------------------ | ------ | ---------------------------------------- |
+| Suspicious or unsafe situation | 10     | 24 hours                                 |
+| Dark or unlit area             | 3      | 30 days                                  |
+| Other hazard                   | 2      | 7 days                                   |
+| Quiet / empty                  | 1      | 7 days                                   |
+| Broken light                   | 0      | Already excluded from the lighting count |
+
+A place report counts equally anywhere within 100 m of the route, because its spot is rounded.
+The first three hours count fully, then the weight falls linearly to zero at the category's
+expiry. Expired, invalid and future-dated reports do not count. The three strongest reports per
+category count, so input order cannot change the score and a burst of reports has limited effect.
+There is no confirmation field in the current report data, so confirmation is not inferred.
+
+Only routes within **both 25% and five extra minutes** of the fastest returned route may be
+suggested. The comparison uses seconds, before display rounding. Longer routes and the fastest
+route remain visible and selectable. Among eligible routes, recent unsafe-situation reports are
+avoided when any eligible route avoids them, as SCRUM-31 requires. Of the remaining routes, find
+the lowest report score; routes less than three points above it compete on lighting (most
+registered lamps per km, then shortest dark gap). A difference of exactly three points counts.
+This comparison with the minimum makes the result independent of pairwise sorting order.
+
+The recommended card explains an avoided report, for example “Avoids a spot reported 20 minutes
+ago · 2 min longer”. Every route with a report from the last three hours shows “1 recent report
+on this route” (or the plural). If the alternatives cannot avoid it within the limit, an available
+route stays suggested with this warning. No avoidance is claimed without a returned alternative.
+Older, unexpired reports can still affect the score with reduced weight.
+
+The existing routing service already requests alternatives; no additional provider or requests
+are needed. Scores use reports already loaded by the map. Report ages update every minute; recommendations are recalculated only when the routes or
+loaded reports change. Passing time alone does not switch the map's route or reorder cards.
+Reports keep the existing five-minute refresh. Only an explicit manual selection is preserved
+when reports refresh or a broken light causes replanning. If that chosen route is missing from
+the new answer, the recommendation is used again. The avoidance explanation names an unsafe
+report first, then the report with the greatest remaining weight, then the newest on a tie. All scoring happens on the phone; no report spots or extra location data are
+sent to the routing service, and no new data is stored. The timer, SOS controls and card styles
+are unchanged. Scores describe a route and reports, never a neighbourhood; no reports never means
+“safe”. Quiet remains disabled until its existing migration is applied.
 
 ### Dark stretches
 
