@@ -57,6 +57,8 @@ export type MapData = {
   brokenLights: BrokenLight[]
   placeReports: PlaceReport[]
   position: UserPosition | null
+  /** Which way the phone faces, in degrees from north. Null points the arrow north. */
+  heading: number | null
 }
 
 /** A new base map style removes everything, so this runs after every style change. */
@@ -202,6 +204,9 @@ export async function addOurLayers(map: MapLibreMap): Promise<void> {
     filter: ['==', ['geometry-type'], 'Point'],
     layout: {
       'icon-image': 'you-are-here',
+      // Turned against north, not the screen, so it stays right when the map is rotated.
+      'icon-rotate': ['coalesce', ['get', 'heading'], 0],
+      'icon-rotation-alignment': 'map',
       'icon-allow-overlap': true,
       'icon-ignore-placement': true,
     },
@@ -284,7 +289,7 @@ export function drawMapData(map: MapLibreMap, data: MapData): void {
           {
             type: 'Feature',
             geometry: { type: 'Point', coordinates: position.coordinates },
-            properties: {},
+            properties: data.heading === null ? {} : { heading: data.heading },
           },
         ]
       : [],
