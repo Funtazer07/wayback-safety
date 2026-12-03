@@ -1,4 +1,6 @@
 
+import RouteChoiceReason from './RouteChoiceReason.tsx'
+import type { RouteRecommendation } from './routeChoice.ts'
 import { formatDistance, formatMinutes } from './formatRoute.ts'
 import type { MeasuredRoute } from './lamps.ts'
 import RouteBadges from './RouteBadges.tsx'
@@ -19,6 +21,8 @@ type RouteListProps = {
   routes: MeasuredRoute[]
   selectedIndex: number
   reports?: RouteReports[]
+  recommendation?: RouteRecommendation
+  now?: Date
   onSelect: (index: number) => void
   placeReports?: PlaceReport[]
 }
@@ -56,12 +60,14 @@ function RouteList({
   onSelect,
   reports = [],
   placeReports = [],
+  recommendation,
+  now,
 }: RouteListProps) {
   const fastest = fastestIndex(routes)
   const mostLights = mostLightsIndex(routes)
 
   // preview the score until the backend is updated
-  const now = new Date()
+  const previewNow = now ?? new Date()
   const previewReports = import.meta.env.DEV
     ? previewReportRows(placeReports)
     : []
@@ -96,7 +102,9 @@ function RouteList({
               brokenCount={route.brokenCount}
               darkStretchCount={route.darkStretches.length}
               reports={reports[index]}
-            />
+            >
+              <RouteChoiceReason index={index} recommendation={recommendation} now={now} />
+            </RouteDescription>
             <span className="route-line route-measurements">
               <span className="route-lights">
                 {route.lampCount} lights, {Math.round(route.lampsPerKm)} per km
@@ -131,7 +139,7 @@ function RouteList({
                       reportPenalty(
                         route.coordinates,
                         previewReports,
-                        now,
+                        previewNow,
                       ),
                     ).toFixed(1)}`}
               </span>

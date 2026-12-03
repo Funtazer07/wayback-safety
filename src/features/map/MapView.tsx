@@ -21,7 +21,9 @@ import { mapReportHits, type MapReportChoice } from './mapReportHits.ts'
 import { mapStyle } from './mapStyles.ts'
 import { moveCamera, type CameraMove } from './moveCamera.ts'
 
-type MapViewProps = Partial<Pick<MapData, 'routes' | 'selectedIndex' | 'placeReports'>> &
+type MapViewProps = Partial<
+  Pick<MapData, 'routes' | 'selectedIndex' | 'placeReports' | 'heading'>
+> &
   Pick<MapData, 'brokenLights' | 'position'> & {
     start?: LngLat | null
     destination?: LngLat | null
@@ -53,6 +55,7 @@ function MapView(props: MapViewProps) {
     brokenLights: props.brokenLights,
     placeReports: props.placeReports ?? [],
     position: props.position,
+    heading: props.heading ?? null,
   }
   // MapLibre keeps its first handlers, so they read the latest props through a ref.
   const latest = useRef(props)

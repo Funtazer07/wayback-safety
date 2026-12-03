@@ -26,16 +26,70 @@ prototype (`maplibre-prototype-v3.html`), which was tested with the client first
    choice (_Assumption:_ 70%, to check again with users). So sometimes only one or two routes are
    shown.
 
-3. A list shows the routes, the one with the most street lights first, labelled **Most street
-   lights** and **Fastest**. Choosing a route closes the list and leaves a short bar with
+3. A list shows the recommended route first, considering reports and the detour limit below.
+   The existing **Most street lights** and **Fastest** labels still describe those properties. Choosing a route closes the list and leaves a short bar with
    **Other routes**.
 4. Press and hold the map (right-click on a laptop) to report a **broken street light**. The app
    looks up the nearest light in the register, so one tap reports it.
 
 **During a walk** (`WalkMap.tsx`): the map shows the route that was on the Home map when the walk
 started, with the destination pin, and the user's position. Press and hold reports a broken light
-in the same way. There is no route planner during a walk; a walk started without a route shows the
-map without one.
+in the same way. A walk started without a route shows the map without one.
+
+**Which way you face** (SCRUM-150, `useArrowDirection.ts`, `heading.ts`): on the walk map the
+position is shown as an arrow, like in Google Maps: a purple circle with a white edge and a white
+arrow inside that points the way the walker faces or walks, so they see at a glance whether they are
+going the right way. A light purple ring beats around it, so it is clear the position is live. The
+other maps show the same arrow; without a direction it points north. The purple is a deeper shade of the
+route colour, following the Figma design. Decided on 3 Dec: the app asks for no extra permission, so
+the arrow uses the best clue it has, in this order:
+
+1. the compass, where the phone shares it without asking (Android);
+2. the direction the GPS says the walker is moving in;
+3. the direction of the last step of at least 5 m (_Assumption:_ shorter steps are mostly GPS
+   noise);
+4. before the first steps: along the route, towards its next point;
+5. nothing known at all: north, like the top of the map.
+
+iPhone only shares its compass after a tap and a "yes" (Apple's rule for every website). Decided on
+3 Dec to ask once, but only when the walker wants it: on iPhone the walk map shows a button **Show
+my direction** (`CompassButton.tsx`). One tap shows Apple's question; after a yes the arrow turns
+with the phone, also when standing still, and the button disappears. After a no it stays away for
+the rest of the walk, and the arrow keeps following the walking direction.
+_Assumption:_ the arrow turns in steps of 5°, so small wobbles do not redraw the map all the time.
+
+**A new route when the walker leaves the planned one** (`reroute.ts`, `useReroute.ts`). The phone
+compares each new GPS position with the route. When the walker is clearly away from the route for a
+short while, the app asks `plan-route` for a new route from where the walker is now to the end of
+the old route, and switches to it straight away, without asking. It takes the quickest of the
+planner's routes and does not offer a choice or count street lights: after one wrong turn that
+route usually leads back to the planned one at the next corner, and a new "best lit" choice after
+every turn could send the walker around in circles (decided on 30 Nov). A notice at the top of the
+map says why, and stays until the walker closes it (SCRUM-14), for example: "You left the planned
+route, so here is the quickest way from where you are. It takes 3 minutes longer than planned." The
+arrival time under the map is then counted from the moment of the new route.
+
+If the new route takes longer than the rest of the old one, and the walker would now arrive at
+least 2 minutes after the check-in time, the "Running late?" sheet opens with the title "Your new
+route takes longer" and the same suggestion rule (see "Running late?" in
+[backend.md](backend.md)). The time only changes when the walker confirms. When another sheet is
+already open, it keeps its own question. When the old walking time is not known, the usual
+"Running late?" decides instead. "Keep my time" here does not stop the usual "Running late?" later.
+
+The numbers, all _Assumptions_ to check in the test walk (SCRUM-153):
+
+- **Off the route** is more than **50 m** from the route line. The line runs along the middle of
+  the street, the far pavement of a wide road is about 15 m off, and GPS in a city is often 20 m
+  out. 50 m is about the next street.
+- Only positions with an accuracy of **30 m** or better count. A vaguer one changes nothing either
+  way.
+- The walker must be off the route for **20 seconds** (about 25 m of walking), so one GPS jump does
+  not change the route. A position back on the route starts the count again.
+- After a new route, or a failed try, the app waits **1 minute** before it asks again. A failed try
+  says "Could not find a new route" and leaves the old route on the map.
+- A new route starts on the nearest street. When the walker is more than 50 m from it (a big
+  square, a car park), the app waits until they reach the new route before it asks again.
+- Within **100 m** of the end there is no new route: the walker may cross a courtyard to the door.
 
 The walk screen is kept calm, like a navigation app: the map takes most of the screen, and the
 panel under it shows the timer, the destination and **I'm home**. Extra-time controls and Cancel walk are
@@ -66,6 +120,52 @@ Code: `lamps.ts`, `routeChoice.ts`, `geometry.ts`.
 
 The register says where lamps stand, not whether they are on. The app says "registered street
 lights" and never that a light is on.
+
+### Safety score
+
+The rules follow Andrejs Dvoskins's research, _Weighing reports and limiting detours in the
+route choice_ (SCRUM-159). They are implemented in `routeReports.ts` and `routeChoice.ts`.
+_Assumption:_ the proposed points, three-hour window, three-report cap, three-point margin and
+detour limits still need validation with three users, as the research recommends.
+
+| Category                       | Points | Lifetime                                 |
+| ------------------------------ | ------ | ---------------------------------------- |
+| Suspicious or unsafe situation | 10     | 24 hours                                 |
+| Dark or unlit area             | 3      | 30 days                                  |
+| Other hazard                   | 2      | 7 days                                   |
+| Quiet / empty                  | 1      | 7 days                                   |
+| Broken light                   | 0      | Already excluded from the lighting count |
+
+A place report counts equally anywhere within 100 m of the route, because its spot is rounded.
+The first three hours count fully, then the weight falls linearly to zero at the category's
+expiry. Expired, invalid and future-dated reports do not count. The three strongest reports per
+category count, so input order cannot change the score and a burst of reports has limited effect.
+There is no confirmation field in the current report data, so confirmation is not inferred.
+
+Only routes within **both 25% and five extra minutes** of the fastest returned route may be
+suggested. The comparison uses seconds, before display rounding. Longer routes and the fastest
+route remain visible and selectable. Among eligible routes, recent unsafe-situation reports are
+avoided when any eligible route avoids them, as SCRUM-31 requires. Of the remaining routes, find
+the lowest report score; routes less than three points above it compete on lighting (most
+registered lamps per km, then shortest dark gap). A difference of exactly three points counts.
+This comparison with the minimum makes the result independent of pairwise sorting order.
+
+The recommended card explains an avoided report, for example “Avoids a spot reported 20 minutes
+ago · 2 min longer”. Every route with a report from the last three hours shows “1 recent report
+on this route” (or the plural). If the alternatives cannot avoid it within the limit, an available
+route stays suggested with this warning. No avoidance is claimed without a returned alternative.
+Older, unexpired reports can still affect the score with reduced weight.
+
+The existing routing service already requests alternatives; no additional provider or requests
+are needed. Scores use reports already loaded by the map. Report ages update every minute; recommendations are recalculated only when the routes or
+loaded reports change. Passing time alone does not switch the map's route or reorder cards.
+Reports keep the existing five-minute refresh. Only an explicit manual selection is preserved
+when reports refresh or a broken light causes replanning. If that chosen route is missing from
+the new answer, the recommendation is used again. The avoidance explanation names an unsafe
+report first, then the report with the greatest remaining weight, then the newest on a tie. All scoring happens on the phone; no report spots or extra location data are
+sent to the routing service, and no new data is stored. The timer, SOS controls and card styles
+are unchanged. Scores describe a route and reports, never a neighbourhood; no reports never means
+“safe”. Quiet remains disabled until its existing migration is applied.
 
 ### Dark stretches
 
@@ -145,14 +245,20 @@ moved to the table.
 ## Place reports
 
 Made with the **Report** button during a walk (`src/features/reports/`): one of four categories
-(broken or flickering light, dark or unlit area, suspicious or unsafe situation, other hazard) and
-an optional note. Decided on 4 Nov: they are shown on both maps (Home and the walk) to every
+(broken or flickering light, dark or unlit area, suspicious or unsafe situation, other hazard).
+Unsafe and Other then ask for an optional reason from a short list (see "Reports" in
+[backend.md](backend.md)); there is no free-text note. After sending, the sheet closes and a banner at
+the top ("Unsafe report added · Being followed") offers **Undo report** for 2 seconds. The report
+is only sent after that: a report has no owner on the server, so it cannot be taken back once it
+is sent. A report that was not undone is never lost: a second report sends the first one at once,
+and leaving the map, hiding the app or closing it sends it straight away. On the walk map the
+banner sits with the other notices at the top, so it does not cover them. Decided on 4 Nov: they are shown on both maps (Home and the walk) to every
 signed-in user, earlier than SCRUM-8 planned (it waited for SCRUM-10).
 
 On the map each report is a round icon in the colour of its category, with its own picture, inside
 a soft circle of about 60 m. The circle is there because the spot is rounded: it shows the area,
 not where the reporter stood. Tapping the icon shows only the category and how long ago it was
-reported ("yesterday"). The note is never shown, and who reported it is not even stored (see
+reported ("yesterday"). Who reported it is not even stored (see
 "Reports" in [backend.md](backend.md)). A new report appears on the map as soon as it is saved.
 
 Only broken lights are red: a broken-light report from the form uses the same red and bulb as a
@@ -181,6 +287,9 @@ up too.
 
 ## Privacy
 
+- The compass direction is only used to turn the arrow on the walker's own map. It is never stored
+  or sent anywhere.
+
 - The user's position is drawn on the map and used as the start of a route. To plan a route, the
   start and the destination are sent to our `plan-route` Edge Function, which asks
   OpenRouteService. Nothing else about the user is sent, and neither the map nor the function
@@ -191,6 +300,14 @@ up too.
   never sent to our server. Decided on 11 Nov: a home address is too personal for the shared
   database, and the app only needs it on the phone. On a new phone the user sets it again. **Change
   home → Remove saved home** deletes it. A walk home sends only the word "Home" as its destination.
+- During a walk, the positions are only compared with the route on the phone. No walked track is
+  kept or sent. Only when the walker has left the route is one position sent, the current one, with
+  the end of the route, to `plan-route` for a new route. Like on Home, the function does not store
+  it. The new route replaces the old one on the phone.
+- The new route is also sent to the contacts with `share_walk_route`, so they see the way the walker
+  is coming now (decided on 30 Nov). Its start is where the walker was when they left the route, so
+  the contacts can tell roughly where the walker was at that moment. See "The contact's view" in
+  [backend.md](backend.md).
 - The route of a running walk is kept on the phone (`walkRoute.ts`), so the walk screen can show it
   after the app was closed. It includes the start, which is often where the user was. It is erased
   when the user leaves the "You're home" screen. A walk that is never checked in keeps it

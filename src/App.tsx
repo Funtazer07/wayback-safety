@@ -17,6 +17,7 @@ import type { LngLat } from './features/map/geometry.ts'
 import {
   clearWalkRoute,
   loadWalkRoute,
+  loadWalkRoutePlannedAt,
   loadWalkRouteSeconds,
   saveWalkRoute,
   type PlannedRoute,
@@ -101,11 +102,13 @@ function App() {
     return (
       <AcceptInviteScreen
         token={inviteToken}
+        // Home, not Contacts: testers who came in through an invite did not understand the app
+        // until they found the map. The new contact is on the Contacts tab.
         onClose={() => {
           forgetInviteToken()
           setInviteToken(null)
-          setTab('contacts')
-          setIsCircleOpen(true)
+          setTab('places')
+          setIsCircleOpen(false)
         }}
       />
     )
@@ -132,6 +135,7 @@ function App() {
           sosControl={<SosControl walk={walk} onSend={sendSos} />}
           route={loadWalkRoute(walk.id)}
           routeSeconds={loadWalkRouteSeconds(walk.id)}
+          routePlannedAt={loadWalkRoutePlannedAt(walk.id)}
           onCheckIn={checkIn}
           onExtend={extendWalk}
           onCancel={async () => {

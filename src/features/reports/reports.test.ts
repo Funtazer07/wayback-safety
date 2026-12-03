@@ -17,7 +17,7 @@ beforeEach(() => {
   is.mockReset().mockResolvedValue({ data: [], error: null })
 })
 
-test('the map gets place reports without who made them or their note', async () => {
+test('the map gets place reports without who made them', async () => {
   is.mockResolvedValue({
     data: [
       {
@@ -59,31 +59,31 @@ test('a spot is rounded to 3 decimals, about 100 m', () => {
   expect(roundForReport(5.479134)).toBe(5.479)
 })
 
-test('a place report sends only the rounded spot, never the exact one', async () => {
+test('a place report without a reason sends the category, the rounded spot and no reason', async () => {
   await reportPlace({ category: 'dark_area', latitude: 51.438527, longitude: 5.479134 })
 
   expect(rpc).toHaveBeenCalledWith('report_place', {
     category: 'dark_area',
     lat: 51.439,
     lng: 5.479,
-    note: null,
+    reason: null,
   })
 })
 
-test('a note is sent without spaces around it, and an empty note is left out', async () => {
+test('a place report with a reason sends the reason too', async () => {
   await reportPlace({
-    category: 'other',
-    latitude: 51.44,
-    longitude: 5.47,
-    note: '  Dark tunnel  ',
+    category: 'unsafe',
+    latitude: 51.438527,
+    longitude: 5.479134,
+    reason: 'being_followed',
   })
-  expect(rpc).toHaveBeenLastCalledWith(
-    'report_place',
-    expect.objectContaining({ note: 'Dark tunnel' }),
-  )
 
-  await reportPlace({ category: 'other', latitude: 51.44, longitude: 5.47, note: '   ' })
-  expect(rpc).toHaveBeenLastCalledWith('report_place', expect.objectContaining({ note: null }))
+  expect(rpc).toHaveBeenCalledWith('report_place', {
+    category: 'unsafe',
+    lat: 51.439,
+    lng: 5.479,
+    reason: 'being_followed',
+  })
 })
 
 test('a place report fails when the server refuses it', async () => {

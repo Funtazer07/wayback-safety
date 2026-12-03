@@ -33,3 +33,28 @@ test('each route card says how many dark stretches it has', () => {
   expect(second).toHaveTextContent('1 dark stretch')
   expect(third).not.toHaveTextContent('dark stretch')
 })
+
+test('route explanations and warnings are separated in the accessible card name', () => {
+  render(
+    <RouteList
+      routes={[route(840, 2)]}
+      selectedIndex={0}
+      onSelect={() => {}}
+      recommendation={{
+        index: 0,
+        extraSeconds: 120,
+        scores: [{ points: 1, recentCount: 1, recentUnsafeCount: 0, reports: [] }],
+        avoidedReport: {
+          id: 'unsafe',
+          category: 'unsafe',
+          coordinates: [5.47, 51.44],
+          reportedAt: new Date('2026-12-02T21:40:00Z'),
+        },
+      }}
+      now={new Date('2026-12-02T22:00:00Z')}
+    />,
+  )
+  expect(screen.getByRole('button')).toHaveAccessibleName(
+    /Better lighting, fast way Avoids a spot reported 20 minutes ago · 2 min longer 1 recent report on this route/,
+  )
+})

@@ -169,6 +169,12 @@ memory only.
   is then a straight line × 1.3); "moving" is 30 m between recent positions and 20 m closer; the
   pace is the route planner's time, otherwise 4.7 km/h. The route's walking time is kept with the
   route on the phone (`walkRoute.ts`).
+- **A new route** (SCRUM-152): when the walker leaves the route, the phone asks for a new one from
+  where they are now (see "During a walk" in [map.md](map.md)). Only that one position and the end
+  of the route go to `plan-route`, which does not store them. If the new route would bring the
+  walker home at least 2 minutes after the check-in time, "Running late?" is asked with the title
+  "Your new route takes longer". The new route replaces the shared one, so the contacts see it too
+  (see "The contact's view").
 
 **Extending** adds minutes to the deadline. If the deadline has already passed, for example during
 the "Are you OK?" grace period, the minutes count from now instead, so the user really gets the
@@ -291,7 +297,9 @@ Built in SCRUM-60 from the prototype:
 - **Accepting** (screen 09's "Sam invited you", `AcceptInviteScreen.tsx`): opening the link shows
   who invited them, what accepting means, and Accept or Decline. After accepting, the app offers to
   turn on notifications; the system question only appears after that tap. The `?invite=` part of
-  the link is kept in the browser tab while signing in, like `?walk=`.
+  the link is kept in the browser tab while signing in, like `?walk=`. **Done** (or Decline) leads to
+  Home, the map (SCRUM-163): in the Sprint 4 user test, testers who landed on the Contacts tab did
+  not understand the app until they found the map. The new contact is on the Contacts tab.
 - **Start a walk** (screen 04, `ContactToggles.tsx`): "Notify these trusted contacts" with a switch
   per contact who accepted. All are on by default; the ones that are on follow this walk.
 
@@ -308,9 +316,9 @@ Not here yet: an "I'm watching" signal from the contact to the user. The client 
 
 One table, `reports`, for two kinds of report (SCRUM-92):
 
-- **Place report** (SCRUM-8, the form is SCRUM-96): a category, the spot where the user is, and an
-  optional note of at most 140 characters. The user opens the form with the red Report button on
-  the walk map.
+- **Place report** (SCRUM-8, the form is SCRUM-96): a category, the spot where the user is, and
+  for some categories an optional reason from a short list. The user opens the form with the red
+  Report button on the walk map.
 
 The four categories (decided on 4 Nov, `0025_report_categories.sql`; this replaces the list in
 SCRUM-8, which had "quiet or empty" instead of the two light categories):
@@ -336,7 +344,25 @@ Route captions use reports within 100 m of a route (Assumption: includes the unc
 rounded spot). `Quiet` means at least one nearby quiet/empty report. `More quiet` means the highest
 number of those reports per km among routes with differing, non-zero quiet-report densities.
 It does not measure noise, count people, or mean that routes without reports are busy or unsafe.
-Darkness and unsafe tags are explicitly worded as user reports. Route ranking is unchanged.
+Darkness and unsafe tags are explicitly worded as user reports. Route ranking now also uses these already-loaded reports with fading weights and a detour
+limit; see the Safety score section in [map.md](map.md). No database change is needed.
+
+Reasons (`0030_report_reasons.sql`) replace the free-text note the form had before. A note could
+name or describe someone, so it was never shown; a reason from a fixed list can be. The list comes
+from the research on why people feel unsafe at night and the reason screen in the prototype. A
+reason is always optional ("Send without a reason"), so reporting stays quick.
+
+| Category | Reasons (value: in the app)                                                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `unsafe` | `harassment`: Harassment, `being_followed`: Being followed, `threatening_behaviour`: Threatening behaviour, `fighting_nearby`: Fighting nearby, `unwanted_approach`: Unwanted approach, `other`: Other |
+| `other`  | `unsafe_path`: Unsafe walking path, `other`: Other                                                                                                                                                     |
+
+The other categories have no reason: the category already says enough. A check on the column
+refuses any other value, so no free text can be stored. Every signed-in user may read the reason,
+like the category. Decided by the group: the notes that were already stored are deleted with the
+`note` column, not shown. Older copies of the app still send a note; `0031_report_place_for_old_apps.sql`
+keeps them working by saving the report without the note (Assumption: it can be dropped after a
+month). Tested by `supabase/tests/report_reasons_test.sql`.
 
 - **Broken street light** (the map, see [map.md](map.md)): one lamp from the register, saved at
   the lamp's own spot with its street.
@@ -355,8 +381,6 @@ from other users:
   `0027_report_lifetimes.sql`.
 - **where the reporter was.** A place report is rounded to 3 decimals before it leaves the phone,
   and the server rounds it again. A broken-light report uses the lamp's spot, which is public data.
-- **the note**, until reports can be flagged (SCRUM-32). A note could name or describe someone. The
-  team can read notes in the dashboard.
 
 The app cannot write to `reports` directly. It calls these functions:
 
@@ -691,6 +715,11 @@ a route shows no map. A route that leaves Eindhoven is not shown, because the ma
 The route is erased by a trigger as soon as the walk is checked in, cancelled or becomes overdue.
 Tested by `supabase/tests/shared_walk_route_test.sql`. To set it up: run
 `0023_shared_walk_route.sql`.
+When the walker leaves the route, the app switches to a new route and sends it with the same
+`share_walk_route` (SCRUM-152, decided on 30 Nov), so the contacts see the way the walker is coming
+now. That new route starts where the walker was when they left the old one, so it tells the
+contacts roughly where the walker was then. It is still not a live position: it is not updated
+while the walker follows the route. No database change was needed.
 Before 26 Oct only the alert had a link, so tapping the others only brought the app to the front.
 
 **"I'm watching" (SCRUM-114).** While the walk is on the way, the contact's screen has a button
@@ -783,10 +812,10 @@ Written down here because the app handles location and personal data.
   (HeiGIT, Germany). OpenRouteService sees our server, not the user's phone, and gets no name or
   account. The function stores and logs nothing about the trip. The privacy statement must mention
   OpenRouteService. See "Planning a route" and [map.md](map.md).
-- **Reports:** every signed-in user sees the category, the spot and how old it is. Who reported it
+- **Reports:** every signed-in user sees the category, the reason, the spot and how old it is. Who reported it
   is not stored at all, so it cannot be shown or leaked. A place report is stored rounded (about
-  100 m), never at the GPS position; a broken light at the lamp's own spot. Notes are hidden from
-  other users until flagging exists (SCRUM-32). No photos and no link to a walk, a route or an
+  100 m), never at the GPS position; a broken light at the lamp's own spot. There is no free text:
+  a report has at most a reason from a fixed list, and old notes were deleted. No photos and no link to a walk, a route or an
   account. Reports expire by themselves, after at most 30 days. Like all our data, they are kept in
   our Supabase project in an EU region. See Reports above.
 - **Not decided yet:** how long a finished walk is kept. Nothing deletes walks yet, so the

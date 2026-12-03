@@ -357,6 +357,32 @@
   stroke-linejoin: round;
 }
 
+/* iPhone only: asks once for the compass. Words with the icon, so it is clear what it does. */
+.map-compass {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+  width: auto;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.875rem;
+  border: none;
+  border-radius: 1.375rem;
+  font-size: 0.875rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0.125rem 0.5rem rgb(0 0 0 / 20%);
+}
+
+.map-compass svg {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: #8b44f7;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
 .map-locate {
   width: auto;
   border-color: var(--text);
@@ -575,6 +601,38 @@
 
 .map-top .map-toast {
   position: static;
+}
+
+.map-top .map-toast + .map-toast {
+  margin-top: 0.5rem;
+}
+
+/* Why the route changed during a walk, with room for the close button on the right. */
+.map-route-notice {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding-right: 0.25rem;
+}
+
+.map-route-notice p {
+  flex: 1;
+  margin: 0;
+  padding-top: 0.25rem;
+}
+
+.map-route-notice-close {
+  flex: none;
+  /* Buttons are full width by default (index.css). */
+  width: auto;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.5rem -0.25rem -0.5rem 0;
+  border: 0;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  background: none;
 }
 
 /* Recent reports: a small button at the top right of the open map, under the top panel. Only the
