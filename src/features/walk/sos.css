@@ -160,6 +160,12 @@ dialog.walk-sos-countdown {
   justify-self: end;
 }
 
+.map-actions > .map-compass {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: start;
+}
+
 .map-actions > .map-sos-control {
   grid-column: 1;
   grid-row: 2;

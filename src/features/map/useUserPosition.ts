@@ -5,6 +5,8 @@ export type UserPosition = {
   coordinates: LngLat
   /** In metres. */
   accuracy: number
+  /** The direction the phone is moving in, from the GPS. Only known while walking. */
+  heading?: number | null
 }
 
 /** Never stores or sends the position. */
@@ -22,7 +24,12 @@ export function useUserPosition() {
     watchId.current = navigator.geolocation.watchPosition(
       ({ coords }) => {
         setIsUnavailable(false)
-        setPosition({ coordinates: [coords.longitude, coords.latitude], accuracy: coords.accuracy })
+        setPosition({
+          coordinates: [coords.longitude, coords.latitude],
+          accuracy: coords.accuracy,
+          // NaN or null while standing still.
+          heading: Number.isFinite(coords.heading) ? coords.heading : null,
+        })
       },
       () => setIsUnavailable(true),
       { enableHighAccuracy: true },

@@ -36,6 +36,28 @@ prototype (`maplibre-prototype-v3.html`), which was tested with the client first
 started, with the destination pin, and the user's position. Press and hold reports a broken light
 in the same way. A walk started without a route shows the map without one.
 
+**Which way you face** (SCRUM-150, `useArrowDirection.ts`, `heading.ts`): on the walk map the
+position is shown as an arrow, like in Google Maps: a purple circle with a white edge and a white
+arrow inside that points the way the walker faces or walks, so they see at a glance whether they are
+going the right way. A light purple ring beats around it, so it is clear the position is live. The
+other maps show the same arrow; without a direction it points north. The purple is a deeper shade of the
+route colour, following the Figma design. Decided on 3 Dec: the app asks for no extra permission, so
+the arrow uses the best clue it has, in this order:
+
+1. the compass, where the phone shares it without asking (Android);
+2. the direction the GPS says the walker is moving in;
+3. the direction of the last step of at least 5 m (_Assumption:_ shorter steps are mostly GPS
+   noise);
+4. before the first steps: along the route, towards its next point;
+5. nothing known at all: north, like the top of the map.
+
+iPhone only shares its compass after a tap and a "yes" (Apple's rule for every website). Decided on
+3 Dec to ask once, but only when the walker wants it: on iPhone the walk map shows a button **Show
+my direction** (`CompassButton.tsx`). One tap shows Apple's question; after a yes the arrow turns
+with the phone, also when standing still, and the button disappears. After a no it stays away for
+the rest of the walk, and the arrow keeps following the walking direction.
+_Assumption:_ the arrow turns in steps of 5°, so small wobbles do not redraw the map all the time.
+
 **A new route when the walker leaves the planned one** (`reroute.ts`, `useReroute.ts`). The phone
 compares each new GPS position with the route. When the walker is clearly away from the route for a
 short while, the app asks `plan-route` for a new route from where the walker is now to the end of
@@ -258,6 +280,9 @@ the reports are fetched again every 5 minutes, so a report someone else made dur
 up too.
 
 ## Privacy
+
+- The compass direction is only used to turn the arrow on the walker's own map. It is never stored
+  or sent anywhere.
 
 - The user's position is drawn on the map and used as the start of a route. To plan a route, the
   start and the destination are sent to our `plan-route` Edge Function, which asks

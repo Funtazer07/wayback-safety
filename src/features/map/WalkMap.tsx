@@ -8,6 +8,9 @@ import ReportSheets from './ReportSheets.tsx'
 import { useReporting } from './useReporting.ts'
 import RouteNotice from './RouteNotice.tsx'
 import { useReroute, type NewRoute } from './useReroute.ts'
+import { compassNeedsPermission } from './compass.ts'
+import CompassButton from './CompassButton.tsx'
+import { useArrowDirection } from './useArrowDirection.ts'
 import { useUserPosition } from './useUserPosition.ts'
 import locationIcon from '../../assets/day/location.png'
 import reportIcon from '../../assets/day/report.png'
@@ -41,6 +44,10 @@ function WalkMap({
   onNewRoute = () => {},
 }: WalkMapProps) {
   const { position, isUnavailable, start } = useUserPosition()
+  const { direction: heading, hasCompass } = useArrowDirection(position, route)
+  const [isCompassDeclined, setIsCompassDeclined] = useState(false)
+  const showCompassButton =
+    position !== null && !hasCompass && !isCompassDeclined && compassNeedsPermission()
   const [thankYou, setThankYou] = useState('')
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const reporting = useReporting((_lights, message) => setThankYou(message))
@@ -80,6 +87,7 @@ function WalkMap({
     <div className="map-area">
       <MapView
         position={position}
+        heading={heading}
         brokenLights={reporting.brokenLights}
         placeReports={reporting.placeReports}
         routes={route ? [{ coordinates: route }] : []}
@@ -120,6 +128,7 @@ function WalkMap({
       {arrivalLabel && !reporting.isSheetOpen && <p className="map-arrival">{arrivalLabel}</p>}
       {!reporting.isSheetOpen && (
         <div className="map-actions">
+          {showCompassButton && <CompassButton onDeclined={() => setIsCompassDeclined(true)} />}
           {sosControl && <div className="map-sos-control">{sosControl}</div>}
           {position && (
             <button

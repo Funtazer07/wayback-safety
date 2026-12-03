@@ -3,7 +3,9 @@ import { categoryOrder, reportCategories } from '../reports/reportCategories.ts'
 import type { ReportCategory } from '../reports/reports.ts'
 
 export const brokenColour = reportCategories.broken_light.colour
-export const locationColour = '#16a34a'
+// A deeper shade of the route purple, so the dot stands out on top of the route.
+export const locationColour = '#8b44f7'
+const locationRgb = '139, 68, 247'
 export const darkStretchColour = '#1e1b4b'
 
 // Drawn at twice the size, so it stays sharp. Bulb shape from Lucide (ISC licence).
@@ -75,9 +77,13 @@ export function loadDarkStretchIcon(): Promise<HTMLImageElement> {
   return darkStretchImage
 }
 
-/** Pulses, except for people who asked their phone for less motion. */
+/**
+ * Where the user is: a purple circle with a white arrow pointing up, like the arrow in Google Maps.
+ * The map turns it to where the walker faces or walks. The light purple ring around it beats like a
+ * heart so you can see it is live, except for people who asked their phone for less motion.
+ */
 export function youAreHereIcon(map: MapLibreMap): StyleImageInterface {
-  const size = 112
+  const size = 96
   const isReducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
   const canvas = document.createElement('canvas')
   canvas.width = size
@@ -91,13 +97,15 @@ export function youAreHereIcon(map: MapLibreMap): StyleImageInterface {
     render() {
       if (!context) return false
       const middle = size / 2
-      const dotRadius = 13
-      const pulse = isReducedMotion ? 0.55 : (performance.now() % 2000) / 2000
+      const dotRadius = 19
+      const beat = isReducedMotion
+        ? 0.5
+        : (1 - Math.cos((performance.now() / 1600) * Math.PI * 2)) / 2
 
       context.clearRect(0, 0, size, size)
       context.beginPath()
-      context.arc(middle, middle, dotRadius + (middle - dotRadius) * pulse, 0, Math.PI * 2)
-      context.fillStyle = `rgba(22, 163, 74, ${0.35 * (1 - pulse)})`
+      context.arc(middle, middle, dotRadius + 12 + 12 * beat, 0, Math.PI * 2)
+      context.fillStyle = `rgba(${locationRgb}, ${0.4 - 0.15 * beat})`
       context.fill()
 
       context.beginPath()
@@ -112,6 +120,19 @@ export function youAreHereIcon(map: MapLibreMap): StyleImageInterface {
       context.arc(middle, middle, dotRadius, 0, Math.PI * 2)
       context.fillStyle = locationColour
       context.fill()
+
+      context.beginPath()
+      context.moveTo(middle, middle - 12)
+      context.lineTo(middle + 9, middle + 10)
+      context.lineTo(middle, middle + 5)
+      context.lineTo(middle - 9, middle + 10)
+      context.closePath()
+      context.fillStyle = '#ffffff'
+      context.strokeStyle = '#ffffff'
+      context.lineJoin = 'round'
+      context.lineWidth = 2
+      context.fill()
+      context.stroke()
 
       icon.data = context.getImageData(0, 0, size, size).data
       if (!isReducedMotion) map.triggerRepaint()
