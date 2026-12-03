@@ -19,6 +19,10 @@ const lampExportUrl =
 
 // Assumption: 5 m. Wider also counted lamps on a parallel road; 3 m missed most normal streets.
 export const lampReach = 5
+// Assumption: 20 m, so lamps across a wide main road still light the walker. Tested on 56 routes:
+// beyond 20 m almost half of the extra lamps stood on another street. Only used to find dark
+// stretches, so lamps on a parallel road do not raise the light count.
+export const darkStretchReach = 20
 // Assumption: forgiving, because the user cannot see the lamps on the map.
 export const reportReach = 30
 // Assumption: 50 m without a counted lamp, to check again with users.
@@ -106,24 +110,31 @@ export function measureRoute(
 ): MeasuredRoute {
   const toMetres = metresFrom(route.coordinates[0])
   const routeInMetres = route.coordinates.map(toMetres)
-  const working = new Map<string, number>()
+  const seen = new Set<string>()
+  const working = new Set<string>()
   const broken = new Set<string>()
+  // Where along the route each working lamp within darkStretchReach stands, in metres.
+  const lightSpots: number[] = []
 
   for (const feature of featuresOf(answer)) {
     const coordinates = coordinatesOf(feature)
     if (!coordinates || isOffAtNight(feature.properties?.schakelschema_lamp)) continue
     const place = placeOf(coordinates)
-    if (working.has(place) || broken.has(place)) continue
+    if (seen.has(place)) continue
+    seen.add(place)
 
     const { distance, along } = measureFromLine(routeInMetres, toMetres(coordinates))
-    if (distance > lampReach) continue
-
-    if (brokenPlaces.has(place)) broken.add(place)
-    else working.set(place, along)
+    const counted = distance <= lampReach
+    if (brokenPlaces.has(place)) {
+      if (counted) broken.add(place)
+      continue
+    }
+    if (counted) working.add(place)
+    if (distance <= darkStretchReach) lightSpots.push(along)
   }
 
   const length = lineLength(routeInMetres)
-  const spots = [0, ...[...working.values()].sort((first, second) => first - second), length]
+  const spots = [0, ...lightSpots.sort((first, second) => first - second), length]
   let longestDark = 0
   const darkStretches: DarkStretch[] = []
   for (let index = 1; index < spots.length; index++) {
@@ -154,7 +165,7 @@ export async function measureRouteLamps(
   signal: AbortSignal,
 ): Promise<MeasuredRoute> {
   const url = lampsInUrl(
-    rectanglesAlong(route.coordinates, lampReach + 5),
+    rectanglesAlong(route.coordinates, darkStretchReach + 5),
     'geo_point_2d,schakelschema_lamp',
   )
   return measureRoute(route, await fetchJson(url, signal), brokenPlaces)

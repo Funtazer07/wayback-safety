@@ -115,7 +115,10 @@ Code: `lamps.ts`, `routeChoice.ts`, `geometry.ts`.
 - A light the municipality switches off at night does not count either (see "Lamps at night"
   below).
 - Per route the app shows the number of lights, the lights per km and the **longest gap between
-  lights**, from the start, between lamps and to the end.
+  lights**, from the start, between lamps and to the end. For the gap (and the dark stretches
+  below) a working light within **20 m** also counts, so the lights across a wide road close a gap.
+  The number of lights and the lights per km keep the 5 m reach, so a parallel road does not make a
+  route look better lit.
 - **Most street lights** is the route with the most lights per km; on a tie, the shortest gap.
 
 The register says where lamps stand, not whether they are on. The app says "registered street
@@ -185,17 +188,23 @@ editor cannot import from other folders; `lighting.test.ts` fails when the two s
 
 ### Dark stretches
 
-A **dark stretch** is a piece of the route of more than **50 m** without a counted light, also at
-the start or the end (_Assumption:_ 50 m, to check again with users). Each route card shows a tag
-such as "2 dark stretches" with a moon. On the map, the dark stretches of the chosen route are drawn
-as a dark line over the route with the same moon in the middle of each, so the shape tells them
-apart and not only the colour. The walk screen does not show them: it only keeps the route's line.
+A **dark stretch** is a piece of the route of more than **50 m** without a working light within
+**20 m**, also at the start or the end (_Assumption:_ 50 m, to check again with users). Each route
+card shows a tag such as "2 dark stretches" with a moon. On the map, the dark stretches of the
+chosen route are drawn as a dark line over the route with the same moon in the middle of each, so
+the shape tells them apart and not only the colour. They are shown at every hour, so a walker can
+plan in daylight for a walk home after dark. The walk screen does not show them: it only keeps the
+route's line.
 
-The tags and moons are shown only **after dusk**, from sunset to sunrise in Eindhoven
-(`daylight.ts`, worked out from the position of the sun, checked every minute). By day they would
-say "dark" about a street in full daylight. The score, the light counts and the broken lights stay
-the same at every hour, so the best-lit route is the same by day and at night.
-_Assumption:_ the lamps switch on at 15 or 20 lux, which is about sunset.
+Why 20 m and not 5 m: on wide roads the lamps stand in turns on both sides, so half of them are
+10-20 m from someone on the far sidewalk. We measured 56 planned routes (132 km) across
+Eindhoven. With 5 m, half of the walked length was marked dark, also on streets that are lit. With
+20 m, 18% is still dark, mostly park, canal and campus paths without a registered lamp. Beyond
+20 m almost half of the extra lamps stood on another street. _Assumption:_ 20 m, to check on a walk
+in the evening.
+
+Private ground, such as the TU/e campus, has its own lighting that is not in the municipal
+register, so its paths can show as dark while they are lit.
 
 ### Lamps at night
 

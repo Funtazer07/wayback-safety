@@ -57,6 +57,40 @@ test('a route with lights close together has no dark stretches', () => {
   expect(measureRoute(route, answer, new Set()).darkStretches).toEqual([])
 })
 
+test('a lamp on the far side of a wide street prevents a dark stretch without being counted', () => {
+  // Like Sophia van Wurtemberglaan: lamps take turns on both sides of a 10 m wide street.
+  const answer = {
+    features: [0, 40, 80, 120, 160, 200].map((north, index) =>
+      lampAt(index % 2 === 0 ? 2 : -9, north),
+    ),
+  }
+
+  const measured = measureRoute(route, answer, new Set())
+
+  expect(measured.lampCount).toBe(3)
+  expect(measured.darkStretches).toEqual([])
+  expect(measured.longestDark).toBeCloseTo(40, 0)
+})
+
+test('a lamp across a wide main road prevents a dark stretch', () => {
+  const answer = {
+    features: [lampAt(0, 0), lampAt(-18, 45), lampAt(0, 90), lampAt(0, 135), lampAt(0, 180)],
+  }
+
+  const measured = measureRoute(route, answer, new Set())
+
+  expect(measured.lampCount).toBe(4)
+  expect(measured.darkStretches).toEqual([])
+})
+
+test('a lamp more than 20 m from the route does not prevent a dark stretch', () => {
+  const answer = { features: [lampAt(0, 0), lampAt(25, 100), lampAt(0, 200)] }
+
+  const { darkStretches } = measureRoute(route, answer, new Set())
+
+  expect(darkStretches.map((stretch) => Math.round(stretch.length))).toEqual([200])
+})
+
 test('a light the municipality switches off at night does not count', () => {
   const allNight = { schakelschema_lamp: 'in15lux 100% - 22:00 50% - 7:00 100% - uit15lux' }
   const offAtNight = { schakelschema_lamp: 'in15lux 0% - 19:00 0% - 22:00 0% - 7:00 0% - uit15lux' }
