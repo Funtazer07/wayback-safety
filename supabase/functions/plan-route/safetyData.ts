@@ -1,12 +1,13 @@
-import { placeOf, rectanglesAlong } from '../../../src/features/map/geometry.ts'
-
-import { lampReach, lampsInUrl, measureRoute } from '../../../src/features/map/lamps.ts'
-
-import { fetchJson } from '../../../src/features/map/fetchJson.ts'
-
-import { reportPenalty, combineSafetyScore, type ReportRow } from './routeSafety.ts'
-
+import {
+  fetchJson,
+  lampReach,
+  lampsInUrl,
+  lampsPerKm,
+  placeOf,
+  rectanglesAlong,
+} from './lighting.ts'
 import type { PlannedRoute } from './planRoute.ts'
+import { combineSafetyScore, reportPenalty, type ReportRow } from './routeSafety.ts'
 
 // get active reports from supabase
 export async function fetchActiveReports(
@@ -81,10 +82,7 @@ function getBrokenPlaces(reports: ReportRow[]): Set<string> {
 
 // get the streetlights near the route
 async function fetchRouteLamps(route: PlannedRoute, signal: AbortSignal): Promise<unknown> {
-  const url = lampsInUrl(
-    rectanglesAlong(route.coordinates, lampReach + 5),
-    'geo_point_2d,schakelschema_lamp',
-  )
+  const url = lampsInUrl(rectanglesAlong(route.coordinates, lampReach + 5))
 
   const answer = await fetchJson(url, signal)
 
@@ -130,12 +128,12 @@ export async function scorePlannedRoutes(
       try {
         const lamps = await fetchRouteLamps(route, signal)
 
-        // reuse the existing lighting calculation
-        const lighting = measureRoute(route, lamps, brokenPlaces)
+        // the same lamps per km as the app shows
+        const lighting = lampsPerKm(route.coordinates, lamps, brokenPlaces)
 
         const penalty = reportPenalty(route.coordinates, reports, now)
 
-        const safetyScore = combineSafetyScore(lighting.lampsPerKm, penalty)
+        const safetyScore = combineSafetyScore(lighting, penalty)
 
         return {
           ...route,

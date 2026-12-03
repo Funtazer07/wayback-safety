@@ -1,4 +1,5 @@
-import { measureFromLine, metresFrom, type LngLat } from '../../../src/features/map/geometry.ts'
+import { distanceFromLine, metresFrom } from './lighting.ts'
+import type { LngLat } from './planRoute.ts'
 
 // using the same report weights from SCRUM-159 and SCRUM-161
 const categoryPoints = {
@@ -93,7 +94,7 @@ export function reportPenalty(coordinates: LngLat[], reports: ReportRow[], now: 
     }
 
     // ignore reports that are more than 100m away
-    const distance = measureFromLine(line, project([report.lng, report.lat])).distance
+    const distance = distanceFromLine(line, project([report.lng, report.lat]))
 
     if (distance > routeReportReach) continue
 

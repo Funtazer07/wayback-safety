@@ -584,6 +584,10 @@ Confluence.
 - When the daily or per-minute limit is used up, the function answers 503. The app then says it
   could not plan a route; a walk can still start without one.
 - How the request and the answer look is in `planRoute.ts`, tested by `planRoute.test.ts`.
+- Each route also gets a `safetyScore` (see "One number per route from the server" in
+  [map.md](map.md)). For it, the function reads the reports that have not expired with the user's
+  own login, so the same row level security applies as in the app, and asks Eindhoven's open data
+  for the street lights along each route. It stores nothing.
 
 #### Setting it up
 
@@ -597,9 +601,11 @@ Done once by the owner of the Supabase account.
    - `ORS_URL`: not needed. The function uses `https://api.heigit.org/openrouteservice`. Only
      if HeiGIT moves its API again, put the new address here, without a `/` at the end.
 3. **Deploy the function.** **Edge Functions > Deploy a new function > Via editor**, name
-   `plan-route`. Paste `supabase/functions/plan-route/index.ts` into `index.ts`, and add a second
-   file named `planRoute.ts` (next to `index.ts`, no folder) with the contents of
-   `supabase/functions/plan-route/planRoute.ts`. Leave **Verify JWT** on.
+   `plan-route`. Paste `supabase/functions/plan-route/index.ts` into `index.ts`. Then add these
+   files next to `index.ts` (no folder), each with the contents of the file with the same name in
+   `supabase/functions/plan-route/`: `planRoute.ts`, `safetyData.ts`, `routeSafety.ts` and
+   `lighting.ts`. Leave out the `.test.ts` files. Leave **Verify JWT** on. No extra secrets are
+   needed: Supabase gives every function `SUPABASE_URL` and `SUPABASE_ANON_KEY` itself.
 
 Until this is done, planning a route on the map shows "Could not plan a route". When the function
 code changes, deploy it again the same way. The function's **Logs** show why a request failed;
@@ -810,7 +816,9 @@ Written down here because the app handles location and personal data.
 - **Route planning:** to compare routes on the map, the start (often the user's position) and the
   destination are sent to our `plan-route` Edge Function, which passes them on to OpenRouteService
   (HeiGIT, Germany). OpenRouteService sees our server, not the user's phone, and gets no name or
-  account. The function stores and logs nothing about the trip. The privacy statement must mention
+  account. The function stores and logs nothing about the trip. To score the routes it also sends
+  map rectangles along each route (no account) to Eindhoven's open data for the street lights,
+  just as the phone already does. The privacy statement must mention
   OpenRouteService. See "Planning a route" and [map.md](map.md).
 - **Reports:** every signed-in user sees the category, the reason, the spot and how old it is. Who reported it
   is not stored at all, so it cannot be shown or leaked. A place report is stored rounded (about

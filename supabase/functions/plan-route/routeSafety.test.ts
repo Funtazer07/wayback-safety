@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { reportWeight, reportPenalty, combineSafetyScore, type ReportRow } from './routeSafety.ts'
-import type { LngLat } from '../../../src/features/map/geometry.ts'
+import type { LngLat } from './planRoute.ts'
 
 // use a fixed date so the test results stay the same
 const now = new Date('2026-11-30T22:00:00Z')
