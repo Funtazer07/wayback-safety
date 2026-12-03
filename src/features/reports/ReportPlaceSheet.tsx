@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
 import type { LngLat } from '../map/geometry.ts'
 import ReportCategoryPicker from './ReportCategoryPicker.tsx'
-import { NOTE_MAX_LENGTH, quietReportingAvailable, type ReportCategory } from './reports.ts'
-import { useSendReport } from './useSendReport.ts'
+import ReportReasonStep from './ReportReasonStep.tsx'
+import { reportReasons } from './reportReasons.ts'
+import {
+  quietReportingAvailable,
+  type NewPlaceReport,
+  type ReportCategory,
+  type ReportReason,
+} from './reports.ts'
 import './reports.css'
 
 type ReportPlaceSheetProps = {
@@ -10,14 +16,13 @@ type ReportPlaceSheetProps = {
   position: LngLat | null
   isLocationOff: boolean
   onClose: () => void
-  /** After the report is saved, so the map can show it. */
-  onSent: () => void
+  /** The finished report. The map holds it a moment so it can be undone, then sends it. */
+  onSend: (report: NewPlaceReport) => void
 }
 
-/** The report form of SCRUM-96: a category, an optional note, and the spot where the user is. */
-function ReportPlaceSheet({ position, isLocationOff, onClose, onSent }: ReportPlaceSheetProps) {
+/** The report form: a category, for some categories a reason, and the spot where the user is. */
+function ReportPlaceSheet({ position, isLocationOff, onClose, onSend }: ReportPlaceSheetProps) {
   const [category, setCategory] = useState<ReportCategory | null>(null)
-  const [note, setNote] = useState('')
   const [canReportQuiet, setCanReportQuiet] = useState(false)
   useEffect(() => {
     let isCurrent = true
@@ -30,13 +35,21 @@ function ReportPlaceSheet({ position, isLocationOff, onClose, onSent }: ReportPl
       isCurrent = false
     }
   }, [])
-  const { send, isSending, isSent, error } = useSendReport(onSent)
+  const reasonStep = category ? reportReasons[category] : undefined
 
-  function handleSend() {
+  function handleSend(chosenReason?: ReportReason) {
     if (!category || !position) return
     const [longitude, latitude] = position
-    void send({ category, latitude, longitude, note })
+    onSend({ category, latitude, longitude, reason: chosenReason })
   }
+
+  const locationStatus = !position && (
+    <p className="small" role="status">
+      {isLocationOff
+        ? 'Turn on location to report the spot where you are.'
+        : 'Looking for where you are…'}
+    </p>
+  )
 
   return (
     <div className="sheet-backdrop" onClick={onClose}>
@@ -47,17 +60,17 @@ function ReportPlaceSheet({ position, isLocationOff, onClose, onSent }: ReportPl
         aria-labelledby="report-place-title"
         onClick={(event) => event.stopPropagation()}
       >
-        {isSent ? (
-          <>
-            <h2 id="report-place-title">Thank you</h2>
-            <p role="status">
-              Your report is saved and shown on the map. Other users will not see who sent it or
-              where you were exactly.
-            </p>
-            <button type="button" className="button-primary" onClick={onClose}>
-              Back to your walk
-            </button>
-          </>
+        {reasonStep ? (
+          <ReportReasonStep
+            question={reasonStep.question}
+            reasons={reasonStep.reasons}
+            canSend={Boolean(position)}
+            onSend={handleSend}
+            onBack={() => setCategory(null)}
+            onCancel={onClose}
+          >
+            {locationStatus}
+          </ReportReasonStep>
         ) : (
           <>
             <h2 id="report-place-title">Report this spot</h2>
@@ -68,34 +81,14 @@ function ReportPlaceSheet({ position, isLocationOff, onClose, onSent }: ReportPl
               canReportQuiet={canReportQuiet}
             />
             <div className="report-details" hidden={!category}>
-              <label className="report-note">
-                Add a short note (optional)
-                <textarea
-                  value={note}
-                  maxLength={NOTE_MAX_LENGTH}
-                  rows={2}
-                  onChange={(event) => setNote(event.target.value)}
-                />
-                <span className="report-note-help">
-                  Do not write names or describe people. {note.length} of {NOTE_MAX_LENGTH}{' '}
-                  characters.
-                </span>
-              </label>
-              {!position && (
-                <p className="small" role="status">
-                  {isLocationOff
-                    ? 'Turn on location to report the spot where you are.'
-                    : 'Looking for where you are…'}
-                </p>
-              )}
-              {error && <p role="alert">{error}</p>}
+              {locationStatus}
               <button
                 type="button"
                 className="button-primary"
-                disabled={!category || !position || isSending}
-                onClick={handleSend}
+                disabled={!category || !position}
+                onClick={() => handleSend()}
               >
-                {isSending ? 'Sending…' : 'Send report'}
+                Send report
               </button>
             </div>
             <button type="button" className="report-close" aria-label="Cancel" onClick={onClose}>

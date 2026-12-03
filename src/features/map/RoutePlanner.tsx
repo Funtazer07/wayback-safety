@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import ReportPlaceSheet from '../reports/ReportPlaceSheet.tsx'
+import ReportUndoBanner from '../reports/ReportUndoBanner.tsx'
+import { usePendingReport } from '../reports/usePendingReport.ts'
 import { withDarkStretchesAfterDusk } from './daylight.ts'
 import { isInEindhoven } from './geometry.ts'
 import MapView from './MapView.tsx'
@@ -38,6 +40,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const location = useUserPosition()
   const reporting = useReporting(afterReport)
+  const pendingReport = usePendingReport(reporting.reloadPlaceReports)
   const planner = usePlanner(location.position, reporting.placeReports)
   function afterReport(lights: BrokenLight[], thankYou: string) {
     planner.replan(lights, thankYou)
@@ -218,10 +221,14 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
             position={position?.coordinates ?? null}
             isLocationOff={location.isUnavailable}
             onClose={() => setIsReportingPlace(false)}
-            onSent={reporting.reloadPlaceReports}
+            onSend={(report) => {
+              setIsReportingPlace(false)
+              pendingReport.start(report)
+            }}
           />,
           document.body,
         )}
+      {createPortal(<ReportUndoBanner pending={pendingReport} />, document.body)}
       <div ref={bottomRef} className="map-bottom">
         {!reporting.isSheetOpen && (
           <div className="map-actions planner-actions">

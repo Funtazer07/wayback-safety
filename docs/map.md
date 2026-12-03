@@ -223,14 +223,20 @@ moved to the table.
 ## Place reports
 
 Made with the **Report** button during a walk (`src/features/reports/`): one of four categories
-(broken or flickering light, dark or unlit area, suspicious or unsafe situation, other hazard) and
-an optional note. Decided on 4 Nov: they are shown on both maps (Home and the walk) to every
+(broken or flickering light, dark or unlit area, suspicious or unsafe situation, other hazard).
+Unsafe and Other then ask for an optional reason from a short list (see "Reports" in
+[backend.md](backend.md)); there is no free-text note. After sending, the sheet closes and a banner at
+the top ("Unsafe report added · Being followed") offers **Undo report** for 2 seconds. The report
+is only sent after that: a report has no owner on the server, so it cannot be taken back once it
+is sent. A report that was not undone is never lost: a second report sends the first one at once,
+and leaving the map, hiding the app or closing it sends it straight away. On the walk map the
+banner sits with the other notices at the top, so it does not cover them. Decided on 4 Nov: they are shown on both maps (Home and the walk) to every
 signed-in user, earlier than SCRUM-8 planned (it waited for SCRUM-10).
 
 On the map each report is a round icon in the colour of its category, with its own picture, inside
 a soft circle of about 60 m. The circle is there because the spot is rounded: it shows the area,
 not where the reporter stood. Tapping the icon shows only the category and how long ago it was
-reported ("yesterday"). The note is never shown, and who reported it is not even stored (see
+reported ("yesterday"). Who reported it is not even stored (see
 "Reports" in [backend.md](backend.md)). A new report appears on the map as soon as it is saved.
 
 Only broken lights are red: a broken-light report from the form uses the same red and bulb as a

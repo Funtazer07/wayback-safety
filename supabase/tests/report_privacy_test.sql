@@ -1,11 +1,11 @@
 -- Test for 0028_anonymous_reports.sql: a report never stores or shows who made it. Others see only
 -- the category, the place and the time.
 --
--- How to run: paste the whole file into the Supabase SQL Editor and click Run, after 0027 and 0028
--- are run. One transaction that ends with ROLLBACK, so the made-up people and reports are gone
+-- How to run: paste the whole file into the Supabase SQL Editor and click Run, after 0027, 0028
+-- and 0030 are run. One transaction that ends with ROLLBACK, so the made-up people and reports are gone
 -- afterwards. The last result says "ALL CHECKS PASSED"; a failed check stops the run with "FAIL: ...".
 --
--- Made-up people: Anna reports a dark street with a note. Sam is another user who sees the map.
+-- Made-up people: Anna reports a dark street. Sam is another user who sees the map.
 
 begin;
 
@@ -19,6 +19,11 @@ do $$ begin
     select 1 from information_schema.columns
     where table_schema = 'public' and table_name = 'reports' and column_name = 'user_id'
   ), 'FAIL: reports still has a user_id column';
+  -- Since 0030_report_reasons.sql a report has a reason from a list instead of a free-text note.
+  assert not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'reports' and column_name = 'note'
+  ), 'FAIL: reports still has a note column';
 end $$;
 
 set local role authenticated;
@@ -27,12 +32,12 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000440001","role":"authenticated"}', true);
 
 do $$ begin
-  assert (select pg_typeof(public.report_place('dark_area', 51.438527, 5.479134, 'Near the bike shed'))
+  assert (select pg_typeof(public.report_place('dark_area', 51.438527, 5.479134))
           = 'uuid'::regtype),
     'FAIL: report_place returns more than an id';
 end $$;
 
--- ---------- Sam sees the category, the rounded place and the time, not the note ----------
+-- ---------- Sam sees the category, the rounded place and the time ----------
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-4000-8000-000000440002","role":"authenticated"}', true);
 
 do $$ begin
@@ -40,12 +45,6 @@ do $$ begin
   assert (select count(*) = 1 and bool_and(category = 'dark_area' and lat = 51.439 and lng = 5.479)
           from public.reports where created_at = now()),
     'FAIL: Sam does not see the report at its rounded place';
-end $$;
-
-do $$ begin
-  perform note from public.reports;
-  raise exception 'FAIL: another user can read the note of a report';
-exception when insufficient_privilege then null;
 end $$;
 
 -- ---------- The daily counter cannot be read, and does not say which reports ----------

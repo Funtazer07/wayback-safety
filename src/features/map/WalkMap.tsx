@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import ReportPlaceSheet from '../reports/ReportPlaceSheet.tsx'
+import ReportUndoBanner from '../reports/ReportUndoBanner.tsx'
+import { usePendingReport } from '../reports/usePendingReport.ts'
 import { isInEindhoven, type LngLat } from './geometry.ts'
 import MapView from './MapView.tsx'
 import type { CameraMove } from './moveCamera.ts'
@@ -44,6 +46,7 @@ function WalkMap({
   const [thankYou, setThankYou] = useState('')
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const reporting = useReporting((_lights, message) => setThankYou(message))
+  const pendingReport = usePendingReport(reporting.reloadPlaceReports)
   const [camera, setCamera] = useState<CameraMove | null>(() => (route ? fitRoute(route) : null))
   const hasMoved = useRef(route !== null)
   const shownRoute = useRef(route)
@@ -97,8 +100,9 @@ function WalkMap({
         onBrokenLightTap={reporting.showLight}
         onPlaceReportTap={reporting.showPlaceReport}
       />
-      {(thankYou || reroute.notice) && (
+      {(thankYou || reroute.notice || pendingReport.current) && (
         <div className="map-top">
+          <ReportUndoBanner pending={pendingReport} />
           {thankYou && (
             <p className="map-toast" role="status">
               {thankYou}
@@ -162,7 +166,10 @@ function WalkMap({
             position={position?.coordinates ?? null}
             isLocationOff={isUnavailable}
             onClose={() => setIsReportingPlace(false)}
-            onSent={reporting.reloadPlaceReports}
+            onSend={(report) => {
+              setIsReportingPlace(false)
+              pendingReport.start(report)
+            }}
           />,
           document.body,
         )}
