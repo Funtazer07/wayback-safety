@@ -1,7 +1,7 @@
 /* The report form (SCRUM-96). It opens over the walk screen, like the other sheets. */
 .report-sheet {
   gap: 0.75rem;
-  /* Four categories and a note are taller than a small phone: the sheet scrolls, the page not. */
+  /* Four categories are taller than a small phone: the sheet scrolls, the page not. */
   max-height: 90dvh;
   overflow-y: auto;
   padding-top: 1.5rem;
@@ -67,36 +67,6 @@
 
 .report-category-text span {
   font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
-.report-note {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.report-note textarea {
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.625rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  font: inherit;
-  font-weight: 400;
-  color: inherit;
-  background: var(--surface);
-  resize: vertical;
-}
-
-.report-note textarea:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 1px;
-}
-
-.report-note-help {
-  font-size: 0.8125rem;
-  font-weight: 400;
   color: var(--text-muted);
 }
 
@@ -253,4 +223,103 @@
   background: transparent;
   font-size: 1.75rem;
   font-weight: 400;
+}
+
+/* The reason step: one row per reason, as in the prototype. */
+.report-back {
+  width: auto;
+  justify-self: start;
+  margin-bottom: -0.5rem;
+  padding: 0;
+  text-align: left;
+}
+.report-reasons {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.report-reason {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  text-align: left;
+  font-weight: 600;
+  background: var(--day-page);
+}
+.report-reason span {
+  font-size: 1.5rem;
+  color: var(--text-muted);
+}
+.report-skip {
+  border-color: var(--green-soft);
+  background: var(--green-soft);
+}
+
+/* The banner after a report: over the top of the map, until the undo time is over. */
+.report-undo {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  z-index: 20;
+  display: grid;
+  gap: 0.5rem;
+  width: min(calc(100% - 1.5rem), 27.5rem);
+  padding: 0.75rem 1rem;
+  border-radius: 1rem;
+  background: var(--surface);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 0.2);
+  transform: translateX(-50%);
+}
+.report-undo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.report-undo-row [role='status'] {
+  display: grid;
+}
+.report-undo-row strong {
+  font-size: 1.0625rem;
+}
+.report-undo-row span {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+.report-undo-button {
+  flex: none;
+  width: auto;
+  min-height: 2.75rem;
+  border-color: var(--green-soft);
+  background: var(--green-soft);
+}
+.report-undo .button-link {
+  width: auto;
+}
+.report-undo-note {
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+/* On the walk map it joins the other notices at the top, so it never covers them. */
+.map-top .report-undo {
+  position: static;
+  width: 100%;
+  margin-bottom: 0.5rem;
+  transform: none;
+}
+/* Runs down while Undo is possible. The time is also in the code: UNDO_SECONDS. */
+.report-undo-bar {
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--green-button);
+  transform-origin: left;
+  animation: report-undo-time linear forwards;
+}
+@keyframes report-undo-time {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }

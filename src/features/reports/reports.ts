@@ -4,7 +4,17 @@ import type { LngLat } from '../map/geometry.ts'
 /** Categories supported by the report form and the report migrations. */
 export type ReportCategory = 'broken_light' | 'dark_area' | 'quiet' | 'unsafe' | 'other'
 
-/** A place report as every user sees it on the map: never who made it, never the note. */
+/** The reasons in 0030_report_reasons.sql. Only unsafe and other reports have one. */
+export type ReportReason =
+  | 'harassment'
+  | 'being_followed'
+  | 'threatening_behaviour'
+  | 'fighting_nearby'
+  | 'unwanted_approach'
+  | 'unsafe_path'
+  | 'other'
+
+/** A place report as every user sees it on the map: never who made it. */
 export type PlaceReport = {
   id: string
   category: ReportCategory
@@ -26,15 +36,12 @@ export type NewPlaceReport = {
   /** Rounded before it leaves the phone; see roundForReport. */
   latitude: number
   longitude: number
-  /** At most NOTE_MAX_LENGTH characters. */
-  note?: string
+  /** Optional, and only for the categories in reportReasons. */
+  reason?: ReportReason
 }
 
 // Assumption: about 110 by 70 m in Eindhoven. Must match 0008_reports.sql.
 const DECIMALS = 3
-
-/** Must match the check on reports.note in 0008_reports.sql. */
-export const NOTE_MAX_LENGTH = 140
 
 function client() {
   if (!supabase) throw new Error('The backend is not set up. See docs/backend.md.')
@@ -58,7 +65,7 @@ function toPlaceReport(row: PlaceReportRow): PlaceReport {
 
 /** The place reports that have not expired. Broken lights from the map are fetched separately. */
 export async function fetchPlaceReports(): Promise<PlaceReport[]> {
-  // RLS leaves out expired reports, and the column rights leave out who reported and the note.
+  // RLS leaves out expired reports.
   const { data, error } = await client()
     .from('reports')
     .select('id, category, lat, lng, created_at')
@@ -73,7 +80,7 @@ export async function reportPlace(report: NewPlaceReport): Promise<void> {
     category: report.category,
     lat: roundForReport(report.latitude),
     lng: roundForReport(report.longitude),
-    note: report.note?.trim() || null,
+    reason: report.reason ?? null,
   })
   if (error) throw error
 }
