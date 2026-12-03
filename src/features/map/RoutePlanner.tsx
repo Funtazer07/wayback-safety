@@ -262,6 +262,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
                 routes={routesNow}
                 selectedIndex={planner.selectedIndex}
                 reports={routeReports}
+                placeReports={reporting.placeReports}
                 recommendation={planner.recommendation}
                 now={planner.now}
                 onSelect={planner.selectRoute}

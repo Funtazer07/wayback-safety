@@ -25,6 +25,9 @@
   "include": [
     "src",
     "supabase/functions/send-walk-push/walkPush*.ts",
-    "supabase/functions/plan-route/planRoute*.ts"
+    "supabase/functions/plan-route/planRoute*.ts",
+    "supabase/functions/plan-route/lighting*.ts",
+    "supabase/functions/plan-route/routeSafety*.ts",
+    "supabase/functions/plan-route/safetyData.ts"
   ]
 }

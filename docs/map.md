@@ -167,6 +167,22 @@ sent to the routing service, and no new data is stored. The timer, SOS controls 
 are unchanged. Scores describe a route and reports, never a neighbourhood; no reports never means
 “safe”. Quiet remains disabled until its existing migration is applied.
 
+#### One number per route from the server
+
+`plan-route` also sends back a `safetyScore` for each route: the registered lamps per km, minus the
+report points of the route (same points, fading and three-per-category cap as above). For example,
+40 lamps per km with one fresh unsafe report nearby gives 30. When the lamps or the reports cannot
+be loaded, the score is `null` and the route is still shown.
+
+_Assumption:_ subtracting report points from lamps per km mixes two units. It is a first version,
+to discuss with the team before the score is shown to users or used for the recommendation.
+
+For now nothing on the live site uses this number: only `npm run dev` shows it on the route cards,
+to try it out. The recommendation above still uses the scoring on the phone. The server code is in
+`supabase/functions/plan-route/routeSafety.ts` (points) and `safetyData.ts` (loading lamps and
+reports). `lighting.ts` there is a copy of the lamp counting in `lamps.ts`, because the Supabase
+editor cannot import from other folders; `lighting.test.ts` fails when the two stop agreeing.
+
 ### Dark stretches
 
 A **dark stretch** is a piece of the route of more than **50 m** without a counted light, also at

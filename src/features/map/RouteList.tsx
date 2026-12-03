@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import RouteChoiceReason from './RouteChoiceReason.tsx'
 import type { RouteRecommendation } from './routeChoice.ts'
 import { formatDistance, formatMinutes } from './formatRoute.ts'
@@ -7,6 +8,15 @@ import RouteDescription from './RouteDescription.tsx'
 import type { RouteReports } from './routeReports.ts'
 import { fastestIndex, mostLightsIndex } from './routeChoice.ts'
 
+// added for scrum-160
+import type { PlaceReport } from '../reports/reports.ts'
+import {
+  reportPenalty,
+  combineSafetyScore,
+  lifetimeHours,
+  type ReportRow,
+} from '../../../supabase/functions/plan-route/routeSafety.ts'
+
 type RouteListProps = {
   routes: MeasuredRoute[]
   selectedIndex: number
@@ -14,6 +24,7 @@ type RouteListProps = {
   recommendation?: RouteRecommendation
   now?: Date
   onSelect: (index: number) => void
+  placeReports?: PlaceReport[]
 }
 
 function brokenText(count: number): string {
@@ -22,16 +33,43 @@ function brokenText(count: number): string {
     : `${count} lights on this route are reported broken`
 }
 
+// use the existing reports for the local preview
+function previewReportRows(reports: PlaceReport[]): ReportRow[] {
+  return reports
+    .filter(
+      (report) =>
+        Number.isFinite(report.reportedAt.getTime()) &&
+        Object.hasOwn(lifetimeHours, report.category),
+    )
+    .map((report) => ({
+      id: report.id,
+      category: report.category,
+      lat: report.coordinates[1],
+      lng: report.coordinates[0],
+      lamp_id: null,
+      created_at: report.reportedAt.toISOString(),
+      expires_at: new Date(
+        report.reportedAt.getTime() + lifetimeHours[report.category] * 3_600_000,
+      ).toISOString(),
+    }))
+}
+
 function RouteList({
   routes,
   selectedIndex,
   onSelect,
   reports = [],
+  placeReports = [],
   recommendation,
   now,
 }: RouteListProps) {
   const fastest = fastestIndex(routes)
   const mostLights = mostLightsIndex(routes)
+
+  // preview the score until the backend is updated
+  const [fallbackNow] = useState(() => new Date())
+  const previewNow = now ?? fallbackNow
+  const previewReports = import.meta.env.DEV ? previewReportRows(placeReports) : []
 
   return (
     <section
@@ -77,6 +115,27 @@ function RouteList({
             </span>
             {route.brokenCount > 0 && (
               <span className="route-broken">{brokenText(route.brokenCount)}</span>
+            )}
+
+            {/* temporary safety score preview for scrum-160 */}
+            {import.meta.env.DEV && (
+              <span
+                style={{
+                  gridColumn: '1 / -1',
+                  gridRow: 4,
+                  fontSize: '0.75rem',
+                  paddingTop: '0.25rem',
+                }}
+              >
+                {route.safetyScore !== undefined
+                  ? `Safety score: ${
+                      route.safetyScore === null ? 'Unavailable' : route.safetyScore.toFixed(1)
+                    }`
+                  : `Safety score (local preview): ${combineSafetyScore(
+                      route.lampsPerKm,
+                      reportPenalty(route.coordinates, previewReports, previewNow),
+                    ).toFixed(1)}`}
+              </span>
             )}
           </button>
         ))}
