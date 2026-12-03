@@ -143,8 +143,7 @@ function RouteList({
       <p className="route-register-note" id="route-register-note">
         Counted from the municipality's register of street lights: where lamps stand, not whether
         they are on. Lights reported as broken, and lights the municipality switches off at night,
-        do not count. After dusk, dark stretches of the chosen route are marked with a moon on the
-        map.
+        do not count. Dark stretches of the chosen route are marked with a moon on the map.
       </p>
     </section>
   )

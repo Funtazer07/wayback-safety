@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import ReportPlaceSheet from '../reports/ReportPlaceSheet.tsx'
 import ReportUndoBanner from '../reports/ReportUndoBanner.tsx'
 import { usePendingReport } from '../reports/usePendingReport.ts'
-import { withDarkStretchesAfterDusk } from './daylight.ts'
 import { isInEindhoven } from './geometry.ts'
 import MapView from './MapView.tsx'
 import type { CameraMove } from './moveCamera.ts'
@@ -17,7 +16,6 @@ import RouteList from './RouteList.tsx'
 import RouteDrawer from './RouteDrawer.tsx'
 import { reportsAlongRoutes } from './routeReports.ts'
 import RouteSummary from './RouteSummary.tsx'
-import { useIsAfterDusk } from './useIsAfterDusk.ts'
 import type { BrokenLight } from './brokenLights.ts'
 import { usePlanner } from './usePlanner.ts'
 import { useRecentReports } from './useRecentReports.ts'
@@ -101,11 +99,6 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
     if (report.kind === 'broken_light') reporting.showLight(report.id)
     else reporting.showPlaceReport(report.id)
   }
-  const isAfterDusk = useIsAfterDusk()
-  const routesNow = useMemo(
-    () => withDarkStretchesAfterDusk(planner.routes, isAfterDusk),
-    [planner.routes, isAfterDusk],
-  )
   const { destinationLabel } = planner
   useEffect(
     () =>
@@ -148,7 +141,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
         position={position}
         brokenLights={reporting.brokenLights}
         placeReports={reporting.placeReports}
-        routes={routesNow}
+        routes={planner.routes}
         selectedIndex={planner.selectedIndex}
         start={planner.chosenStart}
         destination={planner.destination}
@@ -259,7 +252,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
           <RouteDrawer>
             {planner.isChoosing ? (
               <RouteList
-                routes={routesNow}
+                routes={planner.routes}
                 selectedIndex={planner.selectedIndex}
                 reports={routeReports}
                 placeReports={reporting.placeReports}
@@ -269,7 +262,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
               />
             ) : (
               <RouteSummary
-                routes={routesNow}
+                routes={planner.routes}
                 selectedIndex={planner.selectedIndex}
                 reports={routeReports}
                 recommendation={planner.recommendation}
