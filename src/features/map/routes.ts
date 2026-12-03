@@ -1,4 +1,3 @@
-
 import { supabase } from '../../lib/supabase.ts'
 import { sharedPart, type LngLat } from './geometry.ts'
 
@@ -17,7 +16,9 @@ const maxSharedPart = 0.7
 const requestTimeout = 30_000
 
 // added safetyScore to receive the score from the backend
-type PlannerAnswer = { routes?: { coordinates?: unknown; duration?: unknown; safetyScore?: unknown }[] }
+type PlannerAnswer = {
+  routes?: { coordinates?: unknown; duration?: unknown; safetyScore?: unknown }[]
+}
 
 function client() {
   if (!supabase) throw new Error('The backend is not set up. See docs/backend.md.')
@@ -35,10 +36,7 @@ export function routesFromAnswer(answer: unknown): Route[] {
     }
 
     // keep the safety score if its returned by the backend
-    if (
-      typeof route.safetyScore === 'number' &&
-      Number.isFinite(route.safetyScore)
-    ) {
+    if (typeof route.safetyScore === 'number' && Number.isFinite(route.safetyScore)) {
       candidate.safetyScore = route.safetyScore
     } else if (route.safetyScore === null) {
       candidate.safetyScore = null

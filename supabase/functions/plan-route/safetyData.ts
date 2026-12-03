@@ -1,24 +1,10 @@
+import { placeOf, rectanglesAlong } from '../../../src/features/map/geometry.ts'
 
-import {
-  placeOf,
-  rectanglesAlong,
-} from '../../../src/features/map/geometry.ts'
+import { lampReach, lampsInUrl, measureRoute } from '../../../src/features/map/lamps.ts'
 
-import {
-  lampReach,
-  lampsInUrl,
-  measureRoute,
-} from '../../../src/features/map/lamps.ts'
+import { fetchJson } from '../../../src/features/map/fetchJson.ts'
 
-import {
-  fetchJson,
-} from '../../../src/features/map/fetchJson.ts'
-
-import {
-  reportPenalty,
-  combineSafetyScore,
-  type ReportRow,
-} from './routeSafety.ts'
+import { reportPenalty, combineSafetyScore, type ReportRow } from './routeSafety.ts'
 
 import type { PlannedRoute } from './planRoute.ts'
 
@@ -48,16 +34,13 @@ export async function fetchActiveReports(
       params.set('id', `gt.${after}`)
     }
 
-    const response = await fetch(
-      `${url}/rest/v1/reports?${params}`,
-      {
-        headers: {
-          apikey: apiKey,
-          Authorization: authorization,
-        },
-        signal,
+    const response = await fetch(`${url}/rest/v1/reports?${params}`, {
+      headers: {
+        apikey: apiKey,
+        Authorization: authorization,
       },
-    )
+      signal,
+    })
 
     if (!response.ok) {
       throw new Error('Could not read active reports')
@@ -85,40 +68,27 @@ export async function fetchActiveReports(
 }
 
 // get the locations of broken lights
-function getBrokenPlaces(
-  reports: ReportRow[],
-): Set<string> {
+function getBrokenPlaces(reports: ReportRow[]): Set<string> {
   const places = reports
-    .filter((report) =>
-      report.lamp_id !== null &&
-      Number.isFinite(report.lng) &&
-      Number.isFinite(report.lat)
+    .filter(
+      (report) =>
+        report.lamp_id !== null && Number.isFinite(report.lng) && Number.isFinite(report.lat),
     )
-    .map((report) =>
-      placeOf([report.lng, report.lat]),
-    )
+    .map((report) => placeOf([report.lng, report.lat]))
 
   return new Set(places)
 }
 
 // get the streetlights near the route
-async function fetchRouteLamps(
-  route: PlannedRoute,
-  signal: AbortSignal,
-): Promise<unknown> {
+async function fetchRouteLamps(route: PlannedRoute, signal: AbortSignal): Promise<unknown> {
   const url = lampsInUrl(
-    rectanglesAlong(
-      route.coordinates,
-      lampReach + 5,
-    ),
+    rectanglesAlong(route.coordinates, lampReach + 5),
     'geo_point_2d,schakelschema_lamp',
   )
 
   const answer = await fetchJson(url, signal)
 
-  if (!Array.isArray(
-    (answer as { features?: unknown } | null)?.features
-  )) {
+  if (!Array.isArray((answer as { features?: unknown } | null)?.features)) {
     throw new Error('Invalid streetlight data')
   }
 
@@ -144,13 +114,7 @@ export async function scorePlannedRoutes(
   let reports: ReportRow[]
 
   try {
-    reports = await fetchActiveReports(
-      url,
-      apiKey,
-      authorization,
-      now,
-      signal,
-    )
+    reports = await fetchActiveReports(url, apiKey, authorization, now, signal)
   } catch {
     // dont give a score if the reports could not be loaded
     return routes.map((route) => ({
@@ -164,28 +128,14 @@ export async function scorePlannedRoutes(
   return Promise.all(
     routes.map(async (route) => {
       try {
-        const lamps = await fetchRouteLamps(
-          route,
-          signal,
-        )
+        const lamps = await fetchRouteLamps(route, signal)
 
         // reuse the existing lighting calculation
-        const lighting = measureRoute(
-          route,
-          lamps,
-          brokenPlaces,
-        )
+        const lighting = measureRoute(route, lamps, brokenPlaces)
 
-        const penalty = reportPenalty(
-          route.coordinates,
-          reports,
-          now,
-        )
+        const penalty = reportPenalty(route.coordinates, reports, now)
 
-        const safetyScore = combineSafetyScore(
-          lighting.lampsPerKm,
-          penalty,
-        )
+        const safetyScore = combineSafetyScore(lighting.lampsPerKm, penalty)
 
         return {
           ...route,

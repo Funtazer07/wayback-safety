@@ -1,11 +1,5 @@
-
 import { expect, test } from 'vitest'
-import {
-  reportWeight,
-  reportPenalty,
-  combineSafetyScore,
-  type ReportRow,
-} from './routeSafety.ts'
+import { reportWeight, reportPenalty, combineSafetyScore, type ReportRow } from './routeSafety.ts'
 import type { LngLat } from '../../../src/features/map/geometry.ts'
 
 // use a fixed date so the test results stay the same
@@ -18,9 +12,7 @@ const route: LngLat[] = [
 ]
 
 // example report near the route
-function createReport(
-  changes: Partial<ReportRow> = {},
-): ReportRow {
+function createReport(changes: Partial<ReportRow> = {}): ReportRow {
   return {
     id: 'report-1',
     category: 'unsafe',
@@ -92,9 +84,7 @@ test('only the three highest penalties per category count', () => {
 test('the same report is not counted twice', () => {
   const report = createReport()
 
-  expect(
-    reportPenalty(route, [report, report], now),
-  ).toBe(10)
+  expect(reportPenalty(route, [report, report], now)).toBe(10)
 })
 
 test('broken lights have no extra penalty', () => {

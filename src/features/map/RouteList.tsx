@@ -1,4 +1,4 @@
-
+import { useState } from 'react'
 import RouteChoiceReason from './RouteChoiceReason.tsx'
 import type { RouteRecommendation } from './routeChoice.ts'
 import { formatDistance, formatMinutes } from './formatRoute.ts'
@@ -36,9 +36,10 @@ function brokenText(count: number): string {
 // use the existing reports for the local preview
 function previewReportRows(reports: PlaceReport[]): ReportRow[] {
   return reports
-    .filter((report) =>
-      Number.isFinite(report.reportedAt.getTime()) &&
-      Object.hasOwn(lifetimeHours, report.category)
+    .filter(
+      (report) =>
+        Number.isFinite(report.reportedAt.getTime()) &&
+        Object.hasOwn(lifetimeHours, report.category),
     )
     .map((report) => ({
       id: report.id,
@@ -48,8 +49,7 @@ function previewReportRows(reports: PlaceReport[]): ReportRow[] {
       lamp_id: null,
       created_at: report.reportedAt.toISOString(),
       expires_at: new Date(
-        report.reportedAt.getTime() +
-          lifetimeHours[report.category] * 3_600_000,
+        report.reportedAt.getTime() + lifetimeHours[report.category] * 3_600_000,
       ).toISOString(),
     }))
 }
@@ -67,10 +67,9 @@ function RouteList({
   const mostLights = mostLightsIndex(routes)
 
   // preview the score until the backend is updated
-  const previewNow = now ?? new Date()
-  const previewReports = import.meta.env.DEV
-    ? previewReportRows(placeReports)
-    : []
+  const [fallbackNow] = useState(() => new Date())
+  const previewNow = now ?? fallbackNow
+  const previewReports = import.meta.env.DEV ? previewReportRows(placeReports) : []
 
   return (
     <section
@@ -130,17 +129,11 @@ function RouteList({
               >
                 {route.safetyScore !== undefined
                   ? `Safety score: ${
-                      route.safetyScore === null
-                        ? 'Unavailable'
-                        : route.safetyScore.toFixed(1)
+                      route.safetyScore === null ? 'Unavailable' : route.safetyScore.toFixed(1)
                     }`
                   : `Safety score (local preview): ${combineSafetyScore(
                       route.lampsPerKm,
-                      reportPenalty(
-                        route.coordinates,
-                        previewReports,
-                        previewNow,
-                      ),
+                      reportPenalty(route.coordinates, previewReports, previewNow),
                     ).toFixed(1)}`}
               </span>
             )}

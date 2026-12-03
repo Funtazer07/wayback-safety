@@ -1,4 +1,3 @@
-
 // Edge Function (Deno) that plans walking routes with OpenRouteService, so the key stays on the
 // server. Only signed-in users can call it (Verify JWT on). Deployed by hand: see docs/backend.md,
 // "Planning a route". The rules live in ./planRoute.ts, which is tested.
@@ -38,11 +37,7 @@ type Directions = {
   routes: PlannedRoute[]
 }
 
-async function directions(
-  profile: Profile,
-  from: LngLat,
-  to: LngLat,
-): Promise<Directions> {
+async function directions(profile: Profile, from: LngLat, to: LngLat): Promise<Directions> {
   const serviceUrl = Deno.env.get('ORS_URL') ?? defaultServiceUrl
   const response = await fetch(`${serviceUrl}/v2/directions/${profile}/geojson`, {
     method: 'POST',
@@ -111,10 +106,7 @@ async function planRoute(request: Request): Promise<Response> {
   }
 
   // Walking routes first: when the cycle route follows the same streets, the phone keeps walking.
-  const cyclingRoutes =
-    cycling.status === 'fulfilled'
-      ? cycling.value.routes.slice(0, 1)
-      : []
+  const cyclingRoutes = cycling.status === 'fulfilled' ? cycling.value.routes.slice(0, 1) : []
 
   const routes = [...walking.value.routes, ...cyclingRoutes]
 
