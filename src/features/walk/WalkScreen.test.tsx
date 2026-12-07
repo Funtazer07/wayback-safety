@@ -196,8 +196,17 @@ test('without a planned route the app never asks "Are you home?"', () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('extra time and cancel are visible in the walk panel without an extra tap', () => {
+test('the walk panel stays small, with extra time and cancel one tap away', () => {
   render(<WalkScreen walk={walk} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+  expect(screen.getByRole('button', { name: 'I’m home' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add 5 minutes' })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+
+  expect(screen.getByRole('button', { name: 'Fewer options' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  )
   expect(screen.getByRole('button', { name: 'Add 5 minutes' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add 10 minutes' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Add 15 minutes' })).toBeInTheDocument()

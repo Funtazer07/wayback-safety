@@ -134,8 +134,7 @@
   box-shadow: none;
 }
 
-.home-screen .map-sheet::before,
-.walk-panel-handle {
+.home-screen .map-sheet::before {
   content: '';
   display: block;
   flex: none;

@@ -146,8 +146,8 @@ while. Both are in `0004_check_in.sql` and are ours to change when SCRUM-7 is bu
 ### Extending and cancelling
 
 Both run on the server (SCRUM-63). On the walk screen (SCRUM-94, `WalkActions.tsx`): "Need more
-time? +5 / +10 / +15" under "I'm home", and "Cancel walk", which first asks "Cancel this walk?"
-and says the contacts will no longer be alerted. A cancelled walk goes back to Home and forgets its
+time? +5 / +10 / +15" and "Cancel walk" behind **More options** (they open by themselves in the
+last 5 minutes). "Cancel walk" first asks "Cancel this walk?" and says the contacts will no longer be alerted. A cancelled walk goes back to Home and forgets its
 route. In the last 5 minutes the walk screen also says "Your walk is almost over".
 
 **"Running late?" and "Are you home?"** (SCRUM-113, SCRUM-112), chosen in the SCRUM-97 ideation:

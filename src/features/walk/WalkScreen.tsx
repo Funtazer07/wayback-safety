@@ -2,24 +2,19 @@ import { useState, type ReactNode } from 'react'
 import type { LngLat } from '../map/geometry.ts'
 import WalkMap from '../map/WalkMap.tsx'
 import AreYouOkScreen from './AreYouOkScreen.tsx'
-import CheckInButton from './CheckInButton.tsx'
 import HomeSafeScreen from './HomeSafeScreen.tsx'
 import { walkPhase } from './grace.ts'
-import { formatClock, timerPhase, isReminderDue } from './time.ts'
 import { useLocationUpdates } from './useLocationUpdates.ts'
 import { useNow } from './useNow.ts'
 import { useRefreshDuringGrace } from './useRefreshDuringGrace.ts'
 import type { Walk } from './walk.ts'
 import { useWalkContactNames } from './useWalkContactNames.ts'
 import { useWalkWatchers } from './useWalkWatchers.ts'
-import WatchersLine from './WatchersLine.tsx'
-import WalkActions from './WalkActions.tsx'
-import WalkTimer from './WalkTimer.tsx'
+import WalkPanel from './WalkPanel.tsx'
 import ArrivedSheet from './ArrivedSheet.tsx'
 import RunningLateSheet from './RunningLateSheet.tsx'
 import { useWalkPrompts } from './useWalkPrompts.ts'
 import { useWalkRoute } from './useWalkRoute.ts'
-import WalkReminder from './WalkReminder.tsx'
 import './walk.css'
 
 type WalkScreenProps = {
@@ -103,7 +98,6 @@ function WalkScreen({
     )
   }
 
-  const isAlmostUp = timerPhase(walk.deadline, now) === 'almost-up'
   const isSheetOpen =
     prompts.isArrived || plan.extension !== null || prompts.suggestion !== null || isReviewingTime
 
@@ -120,43 +114,18 @@ function WalkScreen({
         onNewRoute={(newRoute) => plan.changeRoute(newRoute, !isSheetOpen)}
       />
 
-      <section className={`walk-panel is-${timerPhase(walk.deadline, now)}`} aria-label="Your walk">
-        <div className="walk-panel-handle" aria-hidden="true" />
-        <div className="walk-panel-heading">
-          <WalkTimer startedAt={walk.startedAt} deadline={walk.deadline} now={now} />
-          <CheckInButton onCheckIn={handleCheckIn} disabled={isBusy} />
-        </div>
-        <div className="walk-panel-text">
-          <p>
-            <span className="walk-small">Walking to</span>{' '}
-            <span className="walk-destination">{walk.destinationLabel}</span>
-          </p>
-          <p>
-            Check in by <strong>{formatClock(walk.deadline)}</strong>
-          </p>
-          <WatchersLine names={watchers} compact />
-          {isLocationOff && (
-            <p className="walk-small">
-              Location is off, so the app cannot save where you last were.
-            </p>
-          )}
-        </div>
-        {isAlmostUp && !isReminderDue(walk.deadline, now) && (
-          <p className="walk-almost" role="status">
-            <strong>Your walk is almost over.</strong> You have less than 5 minutes left. Do you
-            need more time?
-          </p>
-        )}
-        {isReminderDue(walk.deadline, now) && (
-          <WalkReminder
-            deadline={walk.deadline}
-            now={now}
-            onReview={() => setIsReviewingTime(true)}
-          />
-        )}
-        {error && <p role="alert">{error}</p>}
-        <WalkActions onExtend={onExtend} onCancel={onCancel} />
-      </section>
+      <WalkPanel
+        walk={walk}
+        now={now}
+        watchers={watchers}
+        isLocationOff={isLocationOff}
+        isBusy={isBusy}
+        error={error}
+        onCheckIn={handleCheckIn}
+        onExtend={onExtend}
+        onCancel={onCancel}
+        onReviewTime={() => setIsReviewingTime(true)}
+      />
 
       {prompts.isArrived && (
         <ArrivedSheet
