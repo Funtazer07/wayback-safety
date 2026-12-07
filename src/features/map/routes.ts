@@ -1,9 +1,11 @@
 import { supabase } from '../../lib/supabase.ts'
 import { sharedPart, type LngLat } from './geometry.ts'
+import { readTurns, type Turn } from './turns.ts'
 
 export type Route = {
   coordinates: LngLat[]
   duration: number
+  turns?: Turn[]
   // added for scrum-160
   safetyScore?: number | null
 }
@@ -17,7 +19,7 @@ const requestTimeout = 30_000
 
 // added safetyScore to receive the score from the backend
 type PlannerAnswer = {
-  routes?: { coordinates?: unknown; duration?: unknown; safetyScore?: unknown }[]
+  routes?: { coordinates?: unknown; duration?: unknown; safetyScore?: unknown; turns?: unknown }[]
 }
 
 function client() {
@@ -33,6 +35,7 @@ export function routesFromAnswer(answer: unknown): Route[] {
     const candidate: Route = {
       coordinates: route.coordinates as LngLat[],
       duration: route.duration,
+      turns: readTurns(route.turns, route.coordinates.length),
     }
 
     // keep the safety score if its returned by the backend

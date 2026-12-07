@@ -38,7 +38,24 @@ test('asks our server for routes between two spots', async () => {
     'plan-route',
     expect.objectContaining({ body: { from: station, to: stratumseind } }),
   )
-  expect(routes).toEqual([{ coordinates: line(5.479), duration: 660 }])
+  expect(routes).toEqual([{ coordinates: line(5.479), duration: 660, turns: [] }])
+})
+
+test('keeps the turns of a route and drops the ones it cannot place', () => {
+  const [planned] = routesFromAnswer({
+    routes: [
+      {
+        ...route(5.479, 660),
+        turns: [
+          { kind: 'left', street: 'Willemstraat', at: 2 },
+          { kind: 'left', street: 'Vestdijk', at: 99 },
+          { kind: 'jump', street: 'Vestdijk', at: 1 },
+        ],
+      },
+    ],
+  })
+
+  expect(planned.turns).toEqual([{ kind: 'left', street: 'Willemstraat', at: 2 }])
 })
 
 test('planning fails when the server refuses it', async () => {

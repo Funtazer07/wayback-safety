@@ -7,11 +7,50 @@ export type LngLat = [longitude: number, latitude: number]
 
 export type Profile = 'foot-walking' | 'cycling-regular'
 
+export type TurnKind =
+  | 'left'
+  | 'right'
+  | 'slight-left'
+  | 'slight-right'
+  | 'sharp-left'
+  | 'sharp-right'
+  | 'keep-left'
+  | 'keep-right'
+  | 'straight'
+  | 'u-turn'
+  | 'roundabout'
+  | 'arrive'
+
+/** One turn on the route. `at` is the index in the route's coordinates where it happens. */
+export type Turn = {
+  kind: TurnKind
+  /** Empty when the path has no name. */
+  street: string
+  at: number
+}
+
 /** distance in metres, duration in seconds of walking. */
 export type PlannedRoute = {
   coordinates: LngLat[]
   distance: number
   duration: number
+  turns: Turn[]
+}
+
+// OpenRouteService's step types. "Depart" (11) and "leave the roundabout" (8) are not a turn to show.
+const turnKinds: Partial<Record<number, TurnKind>> = {
+  0: 'left',
+  1: 'right',
+  2: 'sharp-left',
+  3: 'sharp-right',
+  4: 'slight-left',
+  5: 'slight-right',
+  6: 'straight',
+  7: 'roundabout',
+  9: 'u-turn',
+  10: 'arrive',
+  12: 'keep-left',
+  13: 'keep-right',
 }
 
 // Must match eindhovenBounds in src/features/map/geometry.ts. Keeps our free quota for Eindhoven.
@@ -48,7 +87,7 @@ export function readTrip(body: unknown): { from: LngLat; to: LngLat } | null {
 export function directionsRequest(profile: Profile, from: LngLat, to: LngLat) {
   return {
     coordinates: [from, to],
-    instructions: false,
+    instructions: true,
     ...(profile === 'foot-walking' && {
       // Assumption: the service's suggested values; a higher share_factor gives more overlap.
       alternative_routes: { target_count: 3, share_factor: 0.6, weight_factor: 1.4 },
@@ -56,11 +95,32 @@ export function directionsRequest(profile: Profile, from: LngLat, to: LngLat) {
   }
 }
 
+type Step = { type?: unknown; name?: unknown; way_points?: unknown }
+
 type DirectionsAnswer = {
   features?: {
     geometry?: { coordinates?: unknown }
-    properties?: { summary?: { distance?: number; duration?: number } }
+    properties?: {
+      summary?: { distance?: number; duration?: number }
+      segments?: { steps?: Step[] }[]
+    }
   }[]
+}
+
+/** Only the kind of turn, the street and where it is. The service's own sentences are not used. */
+export function turnsFromSegments(segments: { steps?: Step[] }[] = [], pointCount = 0): Turn[] {
+  const turns: Turn[] = []
+  for (const step of segments.flatMap((segment) => segment.steps ?? [])) {
+    const kind = typeof step.type === 'number' ? turnKinds[step.type] : undefined
+    const at = Array.isArray(step.way_points) ? step.way_points[0] : undefined
+    if (!kind || typeof at !== 'number' || !Number.isInteger(at) || at < 0 || at >= pointCount) {
+      continue
+    }
+    // The service writes "-" for a path without a name.
+    const street = typeof step.name === 'string' && step.name !== '-' ? step.name.trim() : ''
+    turns.push({ kind, street, at })
+  }
+  return turns
 }
 
 /** The cycle route's own time is for cycling, so it gets a walking time from its length. */
@@ -77,6 +137,7 @@ export function routesFromAnswer(answer: unknown, profile: Profile): PlannedRout
       coordinates,
       distance,
       duration: profile === 'foot-walking' ? duration : distance / walkingMetresPerSecond,
+      turns: turnsFromSegments(feature.properties?.segments, coordinates.length),
     })
   }
   return routes

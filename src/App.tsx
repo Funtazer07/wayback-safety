@@ -19,6 +19,7 @@ import {
   loadWalkRoute,
   loadWalkRoutePlannedAt,
   loadWalkRouteSeconds,
+  loadWalkRouteTurns,
   saveWalkRoute,
   type PlannedRoute,
 } from './features/map/walkRoute.ts'
@@ -136,6 +137,7 @@ function App() {
           route={loadWalkRoute(walk.id)}
           routeSeconds={loadWalkRouteSeconds(walk.id)}
           routePlannedAt={loadWalkRoutePlannedAt(walk.id)}
+          routeTurns={loadWalkRouteTurns(walk.id)}
           onCheckIn={checkIn}
           onExtend={extendWalk}
           onCancel={async () => {
@@ -163,7 +165,7 @@ function App() {
           // Otherwise "Back to Home" after the walk would open this screen again.
           setIsStartingWalk(false)
           if (plannedRoute) {
-            saveWalkRoute(startedWalk.id, plannedRoute.coordinates, plannedRoute.seconds)
+            saveWalkRoute(startedWalk.id, plannedRoute)
             // On failure the contacts just see no map.
             shareWalkRoute(startedWalk.id, plannedRoute.coordinates).catch(() => {})
           }

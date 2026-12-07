@@ -107,6 +107,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
           coordinates: shownRoute.coordinates,
           seconds: shownRoute.duration,
           metres: shownRoute.length,
+          turns: shownRoute.turns ?? [],
           destinationLabel,
         },
       ),

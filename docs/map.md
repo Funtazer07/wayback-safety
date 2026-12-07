@@ -58,6 +58,21 @@ with the phone, also when standing still, and the button disappears. After a no 
 the rest of the walk, and the arrow keeps following the walking direction.
 _Assumption:_ the arrow turns in steps of 5°, so small wobbles do not redraw the map all the time.
 
+**The next turn** (SCRUM-151, `TurnBar.tsx`, `turns.ts`): a bar at the top of the walk map shows the
+next step of the route, for example "In 100 m / Turn left / onto Willemstraat", with an arrow for
+the kind of turn. The distance counts down along the route as the walker comes closer, and says
+"Now" within 15 m. The route planner sends only the kind of turn, the street name and the point on
+the route where it is (`turnsFromSegments` in `planRoute.ts`). The sentences are written by the app,
+so they can be translated later. A screen reader reads the turn out when it changes, not every
+step of the countdown.
+
+- _Assumption:_ a turn stays in the bar until the walker is 10 m past it, so GPS that lags a little
+  does not skip it.
+- _Assumption:_ the distance is rounded to 10 m below 100 m, to 50 m below 1 km, and to 0.1 km
+  after that, like most navigation apps.
+- A new route during the walk brings its own turns. A walk without a route, or a route planned
+  before this change, shows no bar.
+
 **A new route when the walker leaves the planned one** (`reroute.ts`, `useReroute.ts`). The phone
 compares each new GPS position with the route. When the walker is clearly away from the route for a
 short while, the app asks `plan-route` for a new route from where the walker is now to the end of
@@ -334,7 +349,8 @@ up too.
   the contacts can tell roughly where the walker was at that moment. See "The contact's view" in
   [backend.md](backend.md).
 - The route of a running walk is kept on the phone (`walkRoute.ts`), so the walk screen can show it
-  after the app was closed. It includes the start, which is often where the user was. It is erased
+  after the app was closed. It includes the start, which is often where the user was, and the turns
+  with their street names. It is erased
   when the user leaves the "You're home" screen. A walk that is never checked in keeps it
   until the next walk replaces it.
 - The same route, without the walking time, is also sent to the server when the walk starts, so the
