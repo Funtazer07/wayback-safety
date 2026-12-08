@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { LngLat } from '../map/geometry.ts'
+import type { Turn } from '../map/turns.ts'
 import WalkMap from '../map/WalkMap.tsx'
 import AreYouOkScreen from './AreYouOkScreen.tsx'
 import CheckInButton from './CheckInButton.tsx'
@@ -29,6 +30,7 @@ type WalkScreenProps = {
   routeSeconds?: number | null
   /** When the saved route was planned, if it was not at the start of the walk. */
   routePlannedAt?: Date | null
+  routeTurns?: Turn[]
   onCheckIn: () => Promise<void>
   onExtend?: (minutes: number) => Promise<void>
   onCancel?: () => Promise<void>
@@ -44,6 +46,7 @@ function WalkScreen({
   route = null,
   routeSeconds = null,
   routePlannedAt = null,
+  routeTurns = [],
   onCheckIn,
   onExtend = doNothing,
   onCancel = doNothing,
@@ -61,7 +64,7 @@ function WalkScreen({
   const contactNames = useWalkContactNames(isLate ? walk.id : null)
   const hasCheckedIn = walk.status === 'safe'
   const { isLocationOff, fixes } = useLocationUpdates(hasCheckedIn ? null : walk.id)
-  const plan = useWalkRoute(walk, route, routeSeconds, routePlannedAt)
+  const plan = useWalkRoute(walk, route, routeSeconds, routePlannedAt, routeTurns)
   const prompts = useWalkPrompts({
     walk,
     route: plan.route,
@@ -115,6 +118,7 @@ function WalkScreen({
         sosControl={sosControl}
         route={plan.route}
         routeSeconds={plan.routeSeconds}
+        turns={plan.turns}
         arrivalLabel={plan.arrivalLabel}
         // A sheet that is already open keeps its question, so a tap never confirms another amount.
         onNewRoute={(newRoute) => plan.changeRoute(newRoute, !isSheetOpen)}

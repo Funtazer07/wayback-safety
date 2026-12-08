@@ -9,11 +9,13 @@ import {
   RETRY_MS,
 } from './reroute.ts'
 import { fetchRoutes, type Route } from './routes.ts'
+import type { Turn } from './turns.ts'
 import type { UserPosition } from './useUserPosition.ts'
 
 export type NewRoute = {
   coordinates: LngLat[]
   seconds: number
+  turns: Turn[]
   /** Compared with the rest of the old route; null when that walking time is not known. */
   extraSeconds: number | null
 }
@@ -61,7 +63,12 @@ export function useReroute({ route, routeSeconds, position, onNewRoute }: Rerout
       isWaitingForRoute.current =
         checkRoute(best.coordinates, { coordinates: from, accuracy: 0 }) === 'off'
       setNotice(rerouteReason(extra))
-      onNewRoute({ coordinates: best.coordinates, seconds: best.duration, extraSeconds: extra })
+      onNewRoute({
+        coordinates: best.coordinates,
+        seconds: best.duration,
+        turns: best.turns ?? [],
+        extraSeconds: extra,
+      })
     } catch {
       if (controller.signal.aborted) return
       setNotice(

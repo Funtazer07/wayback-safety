@@ -4,6 +4,7 @@ import {
   outcomeOf,
   readTrip,
   routesFromAnswer,
+  turnsFromSegments,
   type LngLat,
 } from './planRoute.ts'
 
@@ -64,7 +65,65 @@ test('reads each walking route with its distance and walking time', () => {
   )
 
   expect(routes).toHaveLength(2)
-  expect(routes[0]).toEqual({ coordinates: line(5.479), distance: 812, duration: 660 })
+  expect(routes[0]).toEqual({
+    coordinates: line(5.479),
+    distance: 812,
+    duration: 660,
+    turns: [],
+  })
+})
+
+test('asks for the turns along each route', () => {
+  expect(directionsRequest('foot-walking', station, stratumseind).instructions).toBe(true)
+})
+
+test('reads each turn with its street and the point on the route where it happens', () => {
+  const turns = turnsFromSegments(
+    [
+      {
+        steps: [
+          { type: 11, name: 'Stationsplein', way_points: [0, 1] },
+          { type: 0, name: 'Willemstraat', way_points: [1, 3] },
+          { type: 5, name: '-', way_points: [3, 4] },
+          { type: 10, name: '-', way_points: [4, 4] },
+        ],
+      },
+    ],
+    5,
+  )
+
+  expect(turns).toEqual([
+    { kind: 'left', street: 'Willemstraat', at: 1 },
+    { kind: 'slight-right', street: '', at: 3 },
+    { kind: 'arrive', street: '', at: 4 },
+  ])
+})
+
+test('a roundabout says which exit to take', () => {
+  const turns = turnsFromSegments(
+    [{ steps: [{ type: 7, name: 'Kennedylaan', way_points: [2, 3], exit_number: 2 }] }],
+    5,
+  )
+
+  expect(turns).toEqual([{ kind: 'roundabout', street: 'Kennedylaan', at: 2, exit: 2 }])
+})
+
+test('skips a turn the app would not understand', () => {
+  const turns = turnsFromSegments(
+    [
+      {
+        steps: [
+          { type: 42, name: 'Vestdijk', way_points: [1, 2] },
+          { type: 1, name: 'Vestdijk', way_points: [9, 9] },
+          { type: 1, name: 'Vestdijk' },
+        ],
+      },
+    ],
+    5,
+  )
+
+  expect(turns).toEqual([])
+  expect(turnsFromSegments(undefined, 5)).toEqual([])
 })
 
 test('gives the cycle route a walking time at 5 km/h', () => {

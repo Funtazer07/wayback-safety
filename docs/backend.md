@@ -572,8 +572,9 @@ for a `queue_walk_push` warning under **Logs > Postgres**.
 The phone never calls the routing service itself. It sends the start and the destination to the
 Edge Function `plan-route` (`supabase/functions/plan-route/index.ts`), which asks
 [OpenRouteService](https://openrouteservice.org) for up to three walking routes and one cycle
-route, and sends back each route's line, distance (m) and walking time (s). The cycle route gets a
-walking time at 5 km/h. The choice of OpenRouteService is explained in the SCRUM-122 research on
+route, and sends back each route's line, distance (m), walking time (s) and turns (the kind of
+turn, the street and where on the line it is, for the turn bar in [map.md](map.md)). The cycle
+route gets a walking time at 5 km/h. The choice of OpenRouteService is explained in the SCRUM-122 research on
 Confluence.
 
 - The OpenRouteService key is an Edge Function secret. It is never in the app, `.env.local` or

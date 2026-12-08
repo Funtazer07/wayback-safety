@@ -607,6 +607,58 @@
   margin-top: 0.5rem;
 }
 
+/* Space for whatever comes under it: the undo banner, a toast or the route notice. */
+.map-top .turn-bar:not(:last-child) {
+  margin-bottom: 0.5rem;
+}
+
+/* The next turn, readable at a glance while walking. */
+.turn-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding: 0.875rem 1.125rem;
+  border-radius: 0.875rem;
+  color: var(--text);
+  background: var(--surface);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 18%);
+  overflow-wrap: anywhere;
+}
+
+.turn-bar p {
+  margin: 0;
+}
+
+.turn-bar-icon {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The number people check at a glance, so large and in full contrast. */
+.turn-bar-distance {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.turn-bar-action {
+  display: block;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.turn-bar-street {
+  display: block;
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+}
+
 /* Why the route changed during a walk, with room for the close button on the right. */
 .map-route-notice {
   display: flex;
