@@ -37,7 +37,8 @@ function WalkPanel({
   const phase = timerPhase(walk.deadline, now)
   const isReminderShown = isReminderDue(walk.deadline, now)
   const isAlmostUp = phase === 'almost-up'
-  const showOptions = isOpen || isAlmostUp
+  const isOnTime = phase === 'on-time'
+  const showOptions = isOpen || !isOnTime
 
   return (
     <section className={`walk-panel is-${phase}`} aria-label="Your walk">
@@ -55,7 +56,7 @@ function WalkPanel({
             Check in by <strong>{formatClock(walk.deadline)}</strong>
           </span>
         </p>
-        {!isAlmostUp && (
+        {isOnTime && (
           <button
             type="button"
             className="walk-panel-toggle"
@@ -67,9 +68,15 @@ function WalkPanel({
           </button>
         )}
       </div>
-      <WatchersLine names={watchers} compact />
-      {isLocationOff && (
-        <p className="walk-small">Location is off, so the app cannot save where you last were.</p>
+      {(watchers.length > 0 || isLocationOff) && (
+        <div className="walk-panel-notes">
+          <WatchersLine names={watchers} compact />
+          {isLocationOff && (
+            <p className="walk-small">
+              Location is off, so the app cannot save where you last were.
+            </p>
+          )}
+        </div>
       )}
       {isAlmostUp && !isReminderShown && (
         <p className="walk-almost" role="status">
@@ -81,11 +88,10 @@ function WalkPanel({
         <WalkReminder deadline={walk.deadline} now={now} onReview={actions.onReviewTime} />
       )}
       {error && <p role="alert">{error}</p>}
-      {showOptions && (
-        <div className="walk-panel-options" id="walk-panel-options">
-          <WalkActions onExtend={actions.onExtend} onCancel={actions.onCancel} />
-        </div>
-      )}
+      {/* Hidden, not removed, so an open "Cancel this walk?" question stays when the panel changes. */}
+      <div className="walk-panel-options" id="walk-panel-options" hidden={!showOptions}>
+        <WalkActions onExtend={actions.onExtend} onCancel={actions.onCancel} />
+      </div>
     </section>
   )
 }
