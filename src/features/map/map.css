@@ -673,6 +673,21 @@
   padding-top: 0.25rem;
 }
 
+/* "Why?" opens the full reason; a text button, so it does not look like a second action. */
+.map-route-notice-why {
+  flex: none;
+  /* Buttons are full width by default (index.css). */
+  width: auto;
+  min-height: 2.75rem;
+  margin: -0.5rem 0;
+  padding: 0 0.5rem;
+  border: 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  background: none;
+}
+
 .map-route-notice-close {
   flex: none;
   /* Buttons are full width by default (index.css). */

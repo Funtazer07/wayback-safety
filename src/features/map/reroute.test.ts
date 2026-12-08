@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { LngLat } from './geometry.ts'
-import { checkRoute, extraSeconds, rerouteReason } from './reroute.ts'
+import { checkRoute, extraSeconds, rerouteReason, rerouteSummary } from './reroute.ts'
 
 // A straight route from west to east in Eindhoven, about 694 m long, planned as 600 seconds.
 const route: LngLat[] = [
@@ -51,4 +51,11 @@ test('the reason says a shorter way is shorter', () => {
     'You left the planned route, so here is the quickest way from where you are. ' +
       'It takes 1 minute less than planned.',
   )
+})
+
+test('the short line says how much longer or shorter the new route is', () => {
+  expect(rerouteSummary(180)).toBe('New route · 3 min longer')
+  expect(rerouteSummary(-60)).toBe('New route · 1 min shorter')
+  expect(rerouteSummary(20)).toBe('New route · about as long')
+  expect(rerouteSummary(null)).toBe('New route')
 })

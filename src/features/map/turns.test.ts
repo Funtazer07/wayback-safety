@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { distanceInMetres, type LngLat } from './geometry.ts'
-import { nextTurn, readTurns, roundedDistance, type Turn } from './turns.ts'
+import { nextTurn, readTurns, roundedDistance, streetAfter, type Turn } from './turns.ts'
 
 // North along one street, then east: about 220 m, then 140 m.
 const route: LngLat[] = [
@@ -98,4 +98,16 @@ test('saved turns that do not fit the route are left out', () => {
     ),
   ).toEqual([{ kind: 'left', street: 'Vestdijk', at: 1 }])
   expect(readTurns('nonsense', 4)).toEqual([])
+})
+
+test('a turn onto a path without a name points to the next street of the route', () => {
+  const steps: Turn[] = [
+    { kind: 'right', street: 'Veldmaarschalk Montgomerylaan', at: 5 },
+    { kind: 'left', street: '', at: 15 },
+    { kind: 'left', street: '', at: 20 },
+    { kind: 'right', street: 'Imkerstraat', at: 30 },
+  ]
+
+  expect(streetAfter(steps, steps[1])).toBe('Imkerstraat')
+  expect(streetAfter(steps, steps[3])).toBe('')
 })

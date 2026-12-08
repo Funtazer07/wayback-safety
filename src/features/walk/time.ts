@@ -59,3 +59,13 @@ export function isReminderDue(deadline: Date, now: Date): boolean {
   const remaining = deadline.getTime() - now.getTime()
   return remaining > 0 && remaining <= 60_000
 }
+
+/**
+ * Whole minutes the planned arrival is after the check-in time, or 0 when it is on time. Rounded
+ * up, so the panel never says "0 min late" while the arrival clock is already past the check-in.
+ */
+export function minutesAfterDeadline(arrivesAt: Date | null, deadline: Date): number {
+  if (!arrivesAt) return 0
+  const late = arrivesAt.getTime() - deadline.getTime()
+  return late > 0 ? Math.ceil(late / 60_000) : 0
+}

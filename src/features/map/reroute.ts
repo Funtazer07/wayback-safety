@@ -61,3 +61,14 @@ export function rerouteReason(extra: number | null): string {
   }
   return parts.join(' ')
 }
+
+/**
+ * One line a walker can read at a glance (SCRUM-153). The full reason stays one tap away.
+ * Minutes are written short, like the arrival label under the map.
+ */
+export function rerouteSummary(extra: number | null): string {
+  if (extra === null) return 'New route'
+  const minutes = Math.round(Math.abs(extra) / 60)
+  if (minutes === 0) return 'New route · about as long'
+  return extra > 0 ? `New route · ${minutes} min longer` : `New route · ${minutes} min shorter`
+}

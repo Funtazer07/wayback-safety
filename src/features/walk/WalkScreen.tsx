@@ -4,7 +4,7 @@ import type { Turn } from '../map/turns.ts'
 import WalkMap from '../map/WalkMap.tsx'
 import AreYouOkScreen from './AreYouOkScreen.tsx'
 import HomeSafeScreen from './HomeSafeScreen.tsx'
-import { walkPhase } from './grace.ts'
+import { namesInWords, walkPhase } from './grace.ts'
 import { useLocationUpdates } from './useLocationUpdates.ts'
 import { useNow } from './useNow.ts'
 import { useRefreshDuringGrace } from './useRefreshDuringGrace.ts'
@@ -55,6 +55,10 @@ function WalkScreen({
   const now = useNow()
   const phase = walkPhase(walk, now)
   const isLate = phase === 'grace' || phase === 'overdue'
+  // Once the contacts were told (after an SOS or a missed check-in, both 'overdue' on the server,
+  // 0027_sos.sql) the walker may still be on the way, so the map, the route and "I'm home" stay.
+  // Only the grace period, when nobody has been told yet, gets the full "Are you okay?" screen.
+  const isAlerted = phase === 'overdue'
   useRefreshDuringGrace(phase === 'grace', onRefresh)
   const contactNames = useWalkContactNames(isLate ? walk.id : null)
   const hasCheckedIn = walk.status === 'safe'
@@ -88,11 +92,11 @@ function WalkScreen({
   }
 
   // The location keeps being sent here: this is when it matters most.
-  if (isLate) {
+  if (phase === 'grace') {
     return (
       <AreYouOkScreen
         walk={walk}
-        phase={phase}
+        phase="grace"
         now={now}
         contactNames={contactNames}
         onCheckIn={onCheckIn}
@@ -129,6 +133,16 @@ function WalkScreen({
         onExtend={onExtend}
         onCancel={onCancel}
         onReviewTime={() => setIsReviewingTime(true)}
+        arrivesAt={plan.arrivesAt}
+        alerted={
+          isAlerted
+            ? {
+                reason: walk.sosAt ? 'sos' : 'missed',
+                who: contactNames?.length ? namesInWords(contactNames) : 'your contacts',
+                hasNobody: contactNames !== null && contactNames.length === 0,
+              }
+            : null
+        }
       />
 
       {prompts.isArrived && (
@@ -141,7 +155,9 @@ function WalkScreen({
           }}
         />
       )}
-      {!prompts.isArrived &&
+      {/* Once the contacts were told the server no longer changes the time, so nobody asks about it. */}
+      {!isAlerted &&
+        !prompts.isArrived &&
         (plan.extension !== null || prompts.suggestion !== null || isReviewingTime) && (
           <RunningLateSheet
             title={plan.extension !== null ? 'Your new route takes longer' : undefined}

@@ -46,3 +46,9 @@ test('the last step tells the walker they arrive', () => {
   expect(screen.getByRole('region', { name: 'Next turn' })).toHaveTextContent('In 1.5 km')
   expect(screen.getByRole('status')).toHaveTextContent(/^You arrive at your destination$/)
 })
+
+test('a path without a name says which street it leads to', () => {
+  render(<TurnBar turn={{ kind: 'left', street: '', at: 4 }} metres={60} towards="Imkerstraat" />)
+
+  expect(screen.getByRole('status')).toHaveTextContent('Turn left towards Imkerstraat')
+})

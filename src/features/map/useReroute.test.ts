@@ -93,6 +93,7 @@ test('after 20 seconds off the route it switches to the quickest way, sending on
   )
   expect(result.current.notice).toMatch(/^You left the planned route/)
   expect(result.current.notice).toMatch(/3 minutes longer than planned/)
+  expect(result.current.summary).toBe('New route · 3 min longer')
 })
 
 test('coming back to the route starts the count again', () => {

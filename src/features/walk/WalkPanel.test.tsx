@@ -15,7 +15,7 @@ function walkUntil(end: Date): Walk {
   }
 }
 
-function renderPanel(now: string, walk = walkUntil(deadline)) {
+function renderPanel(now: string, walk = walkUntil(deadline), arrivesAt: Date | null = null) {
   const props = {
     watchers: [],
     isLocationOff: false,
@@ -25,6 +25,7 @@ function renderPanel(now: string, walk = walkUntil(deadline)) {
     onExtend: vi.fn().mockResolvedValue(undefined),
     onCancel: vi.fn().mockResolvedValue(undefined),
     onReviewTime: vi.fn(),
+    arrivesAt,
   }
   const view = render(<WalkPanel walk={walk} now={new Date(now)} {...props} />)
   return {
@@ -65,4 +66,67 @@ test('an open "Cancel this walk?" question stays when the options close', () => 
 
   expect(screen.queryByRole('button', { name: 'Add 5 minutes' })).not.toBeInTheDocument()
   expect(screen.getByRole('dialog', { name: 'Cancel this walk?' })).toBeInTheDocument()
+})
+
+test('a route that ends after the check-in time says so and shows extra time', () => {
+  renderPanel('2026-10-06T22:05:00', walkUntil(deadline), new Date('2026-10-06T22:21:30'))
+
+  expect(screen.getByText(/You will arrive about 2 min after your check-in time/)).toBeVisible()
+  expect(screen.getByRole('button', { name: 'Add 5 minutes' })).toBeInTheDocument()
+})
+
+test('a route that ends before the check-in time adds nothing', () => {
+  renderPanel('2026-10-06T22:05:00', walkUntil(deadline), new Date('2026-10-06T22:18:00'))
+
+  expect(screen.queryByText(/after your check-in time/)).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'More options' })).toBeInTheDocument()
+})
+
+test('after an SOS the panel says who was told and leaves out extra time and cancel', () => {
+  render(
+    <WalkPanel
+      walk={{ ...walkUntil(deadline), status: 'overdue', sosAt: new Date('2026-10-06T22:14:00') }}
+      now={new Date('2026-10-06T22:15:00')}
+      watchers={[]}
+      isLocationOff={false}
+      isBusy={false}
+      error={null}
+      onCheckIn={vi.fn()}
+      onExtend={vi.fn().mockResolvedValue(undefined)}
+      onCancel={vi.fn().mockResolvedValue(undefined)}
+      onReviewTime={vi.fn()}
+      alerted={{ reason: 'sos', who: 'Mum and Alex', hasNobody: false }}
+    />,
+  )
+
+  expect(screen.getByText('22:14')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'We told Mum and Alex that you asked for help.',
+  )
+  expect(screen.getByRole('button', { name: 'I’m home' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Cancel/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /\+10 min/ })).not.toBeInTheDocument()
+})
+
+test('after a missed check-in the panel says the contacts were told and keeps I’m home', () => {
+  render(
+    <WalkPanel
+      walk={{ ...walkUntil(deadline), status: 'overdue' }}
+      now={new Date('2026-10-06T22:25:00')}
+      watchers={[]}
+      isLocationOff={false}
+      isBusy={false}
+      error={null}
+      onCheckIn={vi.fn()}
+      onExtend={vi.fn().mockResolvedValue(undefined)}
+      onCancel={vi.fn().mockResolvedValue(undefined)}
+      onReviewTime={vi.fn()}
+      alerted={{ reason: 'missed', who: 'Mum', hasNobody: false }}
+    />,
+  )
+
+  expect(screen.getByText('22:20')).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('We told Mum that you did not check in.')
+  expect(screen.getByRole('button', { name: 'I’m home' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /\+10 min/ })).not.toBeInTheDocument()
 })

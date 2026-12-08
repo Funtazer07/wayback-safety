@@ -6,6 +6,7 @@ import {
   NEAR_END_METRES,
   OFF_ROUTE_MS,
   rerouteReason,
+  rerouteSummary,
   RETRY_MS,
 } from './reroute.ts'
 import { fetchRoutes, type Route } from './routes.ts'
@@ -41,6 +42,8 @@ function quickest(routes: Route[]): Route | undefined {
  */
 export function useReroute({ route, routeSeconds, position, onNewRoute }: RerouteInput) {
   const [notice, setNotice] = useState('')
+  // Empty when there is no short form: a failure is shown in full and stays.
+  const [summary, setSummary] = useState('')
   const offSince = useRef<number | null>(null)
   const nextTry = useRef(0)
   const request = useRef<AbortController | null>(null)
@@ -63,6 +66,7 @@ export function useReroute({ route, routeSeconds, position, onNewRoute }: Rerout
       isWaitingForRoute.current =
         checkRoute(best.coordinates, { coordinates: from, accuracy: 0 }) === 'off'
       setNotice(rerouteReason(extra))
+      setSummary(rerouteSummary(extra))
       onNewRoute({
         coordinates: best.coordinates,
         seconds: best.duration,
@@ -71,6 +75,7 @@ export function useReroute({ route, routeSeconds, position, onNewRoute }: Rerout
       })
     } catch {
       if (controller.signal.aborted) return
+      setSummary('')
       setNotice(
         'Could not find a new route. Check your connection; the app tries again in a minute.',
       )
@@ -103,5 +108,12 @@ export function useReroute({ route, routeSeconds, position, onNewRoute }: Rerout
     if (position) checkPosition(position)
   }, [position])
 
-  return { notice, dismissNotice: () => setNotice('') }
+  return {
+    notice,
+    summary,
+    dismissNotice: () => {
+      setNotice('')
+      setSummary('')
+    },
+  }
 }

@@ -268,7 +268,20 @@
   background: var(--green-soft);
 }
 
-.walk-almost {
+.walk-alerted-status {
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.75rem;
+  color: var(--text);
+  background: var(--danger-soft);
+  border: 1px solid var(--danger);
+}
+
+.walk-alerted-time {
+  margin: 0;
+}
+
+.walk-almost,
+.walk-late-arrival {
   padding: 0.625rem 0.75rem;
   border-radius: 0.75rem;
   color: var(--warning-text);
