@@ -40,7 +40,8 @@
 .contacts-screen,
 .followed,
 .tab-bar,
-.report-sheet {
+.report-sheet,
+.walk-cancel-sheet {
   --text: var(--day-text);
   --text-muted: var(--day-muted);
   --page: var(--day-page);

@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+
 type CancelWalkSheetProps = {
   isBusy: boolean
   error: string | null
@@ -5,9 +7,12 @@ type CancelWalkSheetProps = {
   onKeepWalking: () => void
 }
 
-/** Asked first: after a cancel, nobody is alerted if the user does not get home. */
+/**
+ * Asked first: after a cancel, nobody is alerted if the user does not get home. Placed on the page
+ * itself, so it stays in view when the walk panel hides its options.
+ */
 function CancelWalkSheet({ isBusy, error, onConfirm, onKeepWalking }: CancelWalkSheetProps) {
-  return (
+  return createPortal(
     <div className="sheet-backdrop" onClick={onKeepWalking}>
       <section
         className="sheet walk-cancel-sheet"
@@ -32,7 +37,8 @@ function CancelWalkSheet({ isBusy, error, onConfirm, onKeepWalking }: CancelWalk
           Keep walking
         </button>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

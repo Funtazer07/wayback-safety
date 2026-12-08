@@ -116,9 +116,9 @@ The numbers, all _Assumptions_ to check in the test walk (SCRUM-153):
 - Within **100 m** of the end there is no new route: the walker may cross a courtyard to the door.
 
 The walk screen is kept calm, like a navigation app: the map takes most of the screen, and the
-panel under it shows the timer, the destination and **I'm home**. Extra-time controls and Cancel walk are
-visible in the bottom panel. The yellow **Report** button on the map
-opens the report form for the spot where the user is (SCRUM-96, see "Place reports" below).
+panel under it shows the timer, the destination and **I'm home**. Extra-time controls and Cancel
+walk are one tap away behind **More options** (SCRUM-149), and open by themselves from the last 5
+minutes on. The yellow **Report** button on the map opens the report form for the spot where the user is (SCRUM-96, see "Place reports" below).
 
 The street lights themselves are not drawn on the map; they only count for the routes. Only lights
 someone reported as broken are drawn, with a red icon. Tapping one shows the street, how long ago it
@@ -383,9 +383,14 @@ never closes the panel. The panel follows the thumb and slides open and closed (
 with "reduce motion" on). The Home, Contacts and Account navigation stays visible while
 planning.
 
-During a walk the panel stays small, so the map keeps most of the screen: the time left and
-**I'm home** on one row, then where the walk goes and when to check in, the +5/+10/+15 buttons
-and **Cancel walk** as a red text button, so red stays for SOS.
+During a walk the panel stays small, like Google Maps during navigation, so the map keeps most of
+the screen: the time left and **I'm home** on one row, then where the walk goes and when to check
+in, with **More options** next to it. That button shows the +5/+10/+15 buttons and **Cancel walk**
+as a red text button, so red stays for SOS. Decided on 7 December 2026 to put them one tap away
+instead of always showing them, for a bigger map. From the last 5 minutes on they open by
+themselves, because extra time is what the walker may need then. Who is watching, "Location is
+off" and the reminders always stay in view. The "Cancel this walk?" question is placed on the page
+itself, so it stays open when the options close.
 
 The chosen route supplies the timer setup screen with its duration and distance. Walking time
 is rounded up to a whole minute consistently in route cards, estimated arrival and the initial
