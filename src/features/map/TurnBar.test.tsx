@@ -22,6 +22,24 @@ test('a path without a name only shows the turn', () => {
   expect(screen.getByRole('status')).toHaveTextContent(/^Turn slightly right$/)
 })
 
+test('a roundabout says which exit to take', () => {
+  render(
+    <TurnBar turn={{ kind: 'roundabout', street: 'Kennedylaan', at: 4, exit: 2 }} metres={60} />,
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'At the roundabout, take the second exit onto Kennedylaan',
+  )
+})
+
+test('off the route the bar gives no turn for a street the walker is not on', () => {
+  render(<TurnBar turn={{ kind: 'right', street: 'Vestdijk', at: 4 }} metres={30} isOffRoute />)
+
+  const bar = screen.getByRole('region', { name: 'Next turn' })
+  expect(bar).toHaveTextContent('You are off the route')
+  expect(bar).not.toHaveTextContent('Vestdijk')
+})
+
 test('the last step tells the walker they arrive', () => {
   render(<TurnBar turn={{ kind: 'arrive', street: 'Stratumseind', at: 9 }} metres={1500} />)
 

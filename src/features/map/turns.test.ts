@@ -40,6 +40,38 @@ test('a turn stays on screen while the walker is just at it', () => {
   expect(nextTurn(route, turns, route[2])?.turn.kind).toBe('right')
 })
 
+// Up one street and back down the next one, 40 m apart: close enough to be mistaken for each other.
+const loop: LngLat[] = [
+  [5.4791, 51.4385],
+  [5.4791, 51.4412],
+  [5.47968, 51.4412],
+  [5.47968, 51.4385],
+]
+const loopTurns: Turn[] = [
+  { kind: 'right', street: 'Kruisstraat', at: 1 },
+  { kind: 'right', street: 'Edisonstraat', at: 2 },
+  { kind: 'arrive', street: '', at: 3 },
+]
+// On the way back down, but GPS puts the walker nearer the street they walked up.
+const onTheWayBack: LngLat = [5.479316, 51.4394]
+
+test('on a route that comes close to itself, the turn follows the part the walker is on', () => {
+  const upcoming = nextTurn(loop, loopTurns, onTheWayBack, 520)
+
+  expect(upcoming?.turn.kind).toBe('arrive')
+  expect(upcoming?.metres).toBeGreaterThan(90)
+  expect(upcoming?.metres).toBeLessThan(110)
+  expect(upcoming?.walked).toBeGreaterThan(520)
+})
+
+test('without a known spot on the route, the nearest part of the route counts', () => {
+  expect(nextTurn(loop, loopTurns, onTheWayBack)?.turn.street).toBe('Kruisstraat')
+})
+
+test('after a long gap in GPS, the walker is found again further along the route', () => {
+  expect(nextTurn(loop, loopTurns, loop[3], 50)?.turn.kind).toBe('arrive')
+})
+
 test('without turns there is nothing to show', () => {
   expect(nextTurn(route, [], route[0])).toBeNull()
 })
@@ -59,6 +91,7 @@ test('saved turns that do not fit the route are left out', () => {
         { kind: 'left', street: 'Vestdijk', at: 1 },
         { kind: 'left', street: 'Vestdijk', at: 4 },
         { kind: 'fly', street: 'Vestdijk', at: 1 },
+        { kind: 'roundabout', street: 'Vestdijk', at: 2, exit: 0 },
         null,
       ],
       4,

@@ -61,13 +61,22 @@ _Assumption:_ the arrow turns in steps of 5°, so small wobbles do not redraw th
 **The next turn** (SCRUM-151, `TurnBar.tsx`, `turns.ts`): a bar at the top of the walk map shows the
 next step of the route, for example "In 100 m / Turn left / onto Willemstraat", with an arrow for
 the kind of turn. The distance counts down along the route as the walker comes closer, and says
-"Now" within 15 m. The route planner sends only the kind of turn, the street name and the point on
-the route where it is (`turnsFromSegments` in `planRoute.ts`). The sentences are written by the app,
-so they can be translated later. A screen reader reads the turn out when it changes, not every
-step of the countdown.
+"Now" within 15 m. The route planner sends only the kind of turn, the street name, the point on
+the route where it is and, for a roundabout, which exit to take (`turnsFromSegments` in
+`planRoute.ts`). The sentences are written by the app, so they can be translated later. A screen
+reader reads the turn out when it changes, not every step of the countdown.
+
+When the walker is more than 50 m from the route (the same rule as for a new route, see below), the
+bar says "You are off the route" instead of a turn, because that turn would be for a street they
+are not on. It shows the turns again once they are back on a route, the old one or a new one.
 
 - _Assumption:_ a turn stays in the bar until the walker is 10 m past it, so GPS that lags a little
   does not skip it.
+- _Assumption:_ between two GPS positions a walker moves less than 150 m forward, and GPS puts them
+  at most 30 m back. The app looks for the walker on that part of the route first
+  (`useNextTurn.ts`), so a route that comes close to itself, such as up one street and back down the
+  next, does not skip or repeat turns. When nothing there is within 50 m (after a long gap in GPS),
+  it takes the nearest part of the whole route.
 - _Assumption:_ the distance is rounded to 10 m below 100 m, to 50 m below 1 km, and to 0.1 km
   after that, like most navigation apps.
 - A new route during the walk brings its own turns. A walk without a route, or a route planned

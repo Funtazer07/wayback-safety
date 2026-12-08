@@ -11,7 +11,8 @@ import { useReporting } from './useReporting.ts'
 import RouteNotice from './RouteNotice.tsx'
 import { useReroute, type NewRoute } from './useReroute.ts'
 import TurnBar from './TurnBar.tsx'
-import { nextTurn, type Turn } from './turns.ts'
+import type { Turn } from './turns.ts'
+import { useNextTurn } from './useNextTurn.ts'
 import { compassNeedsPermission } from './compass.ts'
 import CompassButton from './CompassButton.tsx'
 import { useArrowDirection } from './useArrowDirection.ts'
@@ -32,6 +33,9 @@ type WalkMapProps = {
   onNewRoute?: (route: NewRoute) => void
 }
 
+// One shared empty list: a new [] on every render would look like new turns each time.
+const noTurns: Turn[] = []
+
 function fitRoute(route: LngLat[]): CameraMove {
   return {
     id: Date.now(),
@@ -44,7 +48,7 @@ function fitRoute(route: LngLat[]): CameraMove {
 function WalkMap({
   route,
   routeSeconds = null,
-  turns = [],
+  turns = noTurns,
   arrivalLabel,
   sosControl,
   onNewRoute = () => {},
@@ -62,7 +66,7 @@ function WalkMap({
   const hasMoved = useRef(route !== null)
   const shownRoute = useRef(route)
   const reroute = useReroute({ route, routeSeconds, position, onNewRoute })
-  const upcoming = route ? nextTurn(route, turns, position?.coordinates ?? null) : null
+  const { upcoming, isOffRoute } = useNextTurn(route, turns, position)
   const recent = useRecentReports({
     placeReports: reporting.placeReports,
     brokenLights: reporting.brokenLights,
@@ -115,7 +119,9 @@ function WalkMap({
       />
       {(upcoming || thankYou || reroute.notice || pendingReport.current) && (
         <div className="map-top">
-          {upcoming && <TurnBar turn={upcoming.turn} metres={upcoming.metres} />}
+          {upcoming && (
+            <TurnBar turn={upcoming.turn} metres={upcoming.metres} isOffRoute={isOffRoute} />
+          )}
           <ReportUndoBanner pending={pendingReport} />
           {thankYou && (
             <p className="map-toast" role="status">

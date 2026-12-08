@@ -27,6 +27,8 @@ export type Turn = {
   /** Empty when the path has no name. */
   street: string
   at: number
+  /** Only on a roundabout: which exit to take, counted from where the walker enters. */
+  exit?: number
 }
 
 /** distance in metres, duration in seconds of walking. */
@@ -95,7 +97,7 @@ export function directionsRequest(profile: Profile, from: LngLat, to: LngLat) {
   }
 }
 
-type Step = { type?: unknown; name?: unknown; way_points?: unknown }
+type Step = { type?: unknown; name?: unknown; way_points?: unknown; exit_number?: unknown }
 
 type DirectionsAnswer = {
   features?: {
@@ -118,7 +120,9 @@ export function turnsFromSegments(segments: { steps?: Step[] }[] = [], pointCoun
     }
     // The service writes "-" for a path without a name.
     const street = typeof step.name === 'string' && step.name !== '-' ? step.name.trim() : ''
-    turns.push({ kind, street, at })
+    const exit = step.exit_number
+    const hasExit = kind === 'roundabout' && Number.isInteger(exit) && (exit as number) > 0
+    turns.push(hasExit ? { kind, street, at, exit: exit as number } : { kind, street, at })
   }
   return turns
 }

@@ -99,6 +99,15 @@ test('reads each turn with its street and the point on the route where it happen
   ])
 })
 
+test('a roundabout says which exit to take', () => {
+  const turns = turnsFromSegments(
+    [{ steps: [{ type: 7, name: 'Kennedylaan', way_points: [2, 3], exit_number: 2 }] }],
+    5,
+  )
+
+  expect(turns).toEqual([{ kind: 'roundabout', street: 'Kennedylaan', at: 2, exit: 2 }])
+})
+
 test('skips a turn the app would not understand', () => {
   const turns = turnsFromSegments(
     [

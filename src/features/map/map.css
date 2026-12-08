@@ -603,9 +603,13 @@
   position: static;
 }
 
-.map-top .map-toast + .map-toast,
-.map-top .turn-bar + .map-toast {
+.map-top .map-toast + .map-toast {
   margin-top: 0.5rem;
+}
+
+/* Space for whatever comes under it: the undo banner, a toast or the route notice. */
+.map-top .turn-bar:not(:last-child) {
+  margin-bottom: 0.5rem;
 }
 
 /* The next turn, readable at a glance while walking. */
@@ -636,10 +640,11 @@
   stroke-linejoin: round;
 }
 
+/* The number people check at a glance, so large and in full contrast. */
 .turn-bar-distance {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .turn-bar-action {
