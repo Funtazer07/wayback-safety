@@ -4,6 +4,7 @@ import {
   formatClock,
   formatCountdown,
   formatDuration,
+  minutesAfterDeadline,
   minutesUntil,
   secondsUntil,
   timeLeftShare,
@@ -79,4 +80,13 @@ test('the reminder starts at one minute and ends exactly at the deadline', async
   expect(isReminderDue(deadline, new Date('2026-10-27T21:59:00Z'))).toBe(true)
   expect(isReminderDue(deadline, new Date('2026-10-27T21:59:59Z'))).toBe(true)
   expect(isReminderDue(deadline, deadline)).toBe(false)
+})
+
+test('minutes after the check-in time are rounded up, and 0 when on time', () => {
+  const deadline = new Date('2026-10-06T22:20:00')
+
+  expect(minutesAfterDeadline(new Date('2026-10-06T22:21:30'), deadline)).toBe(2)
+  expect(minutesAfterDeadline(new Date('2026-10-06T22:20:00'), deadline)).toBe(0)
+  expect(minutesAfterDeadline(new Date('2026-10-06T22:10:00'), deadline)).toBe(0)
+  expect(minutesAfterDeadline(null, deadline)).toBe(0)
 })

@@ -47,8 +47,9 @@ export function useWalkRoute(
     setExtension(isLonger ? extensionFor(arrivesAt, walk.deadline) : null)
   }
 
-  const arrivalLabel = plan.seconds
-    ? `Arrival ${formatClock(new Date(plan.plannedAt.getTime() + plan.seconds * 1000))} · ${formatDuration(Math.ceil(plan.seconds / 60))} walk`
+  const arrivesAt = plan.seconds ? new Date(plan.plannedAt.getTime() + plan.seconds * 1000) : null
+  const arrivalLabel = arrivesAt
+    ? `Arrival ${formatClock(arrivesAt)} · ${formatDuration(Math.ceil((plan.seconds ?? 0) / 60))} walk`
     : undefined
 
   return {
@@ -56,6 +57,7 @@ export function useWalkRoute(
     routeSeconds: plan.seconds,
     turns: plan.turns,
     arrivalLabel,
+    arrivesAt,
     extension,
     changeRoute,
     clearExtension: () => setExtension(null),

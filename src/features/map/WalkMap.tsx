@@ -11,7 +11,7 @@ import { useReporting } from './useReporting.ts'
 import RouteNotice from './RouteNotice.tsx'
 import { useReroute, type NewRoute } from './useReroute.ts'
 import TurnBar from './TurnBar.tsx'
-import type { Turn } from './turns.ts'
+import { streetAfter, type Turn } from './turns.ts'
 import { useNextTurn } from './useNextTurn.ts'
 import { compassNeedsPermission } from './compass.ts'
 import CompassButton from './CompassButton.tsx'
@@ -62,8 +62,13 @@ function WalkMap({
   const [isReportingPlace, setIsReportingPlace] = useState(false)
   const reporting = useReporting((_lights, message) => setThankYou(message))
   const pendingReport = usePendingReport(reporting.reloadPlaceReports)
+  // Until the first position comes in, the whole route is the best view there is.
   const [camera, setCamera] = useState<CameraMove | null>(() => (route ? fitRoute(route) : null))
-  const hasMoved = useRef(route !== null)
+  // SCRUM-153: walkers could not find themselves and had to tap My location after every few
+  // turns, so the map starts on the walker and follows them, like a navigation app. Moving the map
+  // by hand stops this; My location starts it again.
+  const [isFollowing, setIsFollowing] = useState(true)
+  const hasCentred = useRef(false)
   const shownRoute = useRef(route)
   const reroute = useReroute({ route, routeSeconds, position, onNewRoute })
   const { upcoming, isOffRoute } = useNextTurn(route, turns, position)
@@ -77,19 +82,32 @@ function WalkMap({
 
   useEffect(() => start(), [start])
 
+  // A new route while following: the map stays on the walker, so the arrow is never lost behind a
+  // zoomed-out view. Only a walker who moved the map away gets the whole new route shown.
   useEffect(() => {
     if (!route || route === shownRoute.current) return
     shownRoute.current = route
-    setCamera(fitRoute(route))
-  }, [route])
+    if (!isFollowing) setCamera(fitRoute(route))
+  }, [route, isFollowing])
 
   useEffect(() => {
-    if (hasMoved.current || !position || !isInEindhoven(position.coordinates)) return
-    hasMoved.current = true
+    if (!isFollowing || !position || !isInEindhoven(position.coordinates)) return
+    if (!hasCentred.current) {
+      hasCentred.current = true
+      setCamera({ id: Date.now(), kind: 'centre', centre: position.coordinates, zoom: 17 })
+      return
+    }
+    setCamera({ id: Date.now(), kind: 'follow', centre: position.coordinates })
+  }, [position, isFollowing])
+
+  function followWalker() {
+    if (!position) return
+    setIsFollowing(true)
     setCamera({ id: Date.now(), kind: 'centre', centre: position.coordinates, zoom: 17 })
-  }, [position])
+  }
 
   function showRecentReport(report: RecentReport) {
+    setIsFollowing(false)
     setCamera({ id: Date.now(), kind: 'centre', centre: report.coordinates, zoom: 17 })
     if (report.kind === 'broken_light') reporting.showLight(report.id)
     else reporting.showPlaceReport(report.id)
@@ -116,11 +134,17 @@ function WalkMap({
         }}
         onBrokenLightTap={reporting.showLight}
         onPlaceReportTap={reporting.showPlaceReport}
+        onUserMove={() => setIsFollowing(false)}
       />
       {(upcoming || thankYou || reroute.notice || pendingReport.current) && (
         <div className="map-top">
           {upcoming && (
-            <TurnBar turn={upcoming.turn} metres={upcoming.metres} isOffRoute={isOffRoute} />
+            <TurnBar
+              turn={upcoming.turn}
+              metres={upcoming.metres}
+              isOffRoute={isOffRoute}
+              towards={streetAfter(turns, upcoming.turn)}
+            />
           )}
           <ReportUndoBanner pending={pendingReport} />
           {thankYou && (
@@ -128,7 +152,15 @@ function WalkMap({
               {thankYou}
             </p>
           )}
-          {reroute.notice && <RouteNotice text={reroute.notice} onClose={reroute.dismissNotice} />}
+          {reroute.notice && (
+            <RouteNotice
+              // A new route starts as a fresh short line, even when the last notice was opened.
+              key={reroute.notice}
+              text={reroute.notice}
+              summary={reroute.summary}
+              onClose={reroute.dismissNotice}
+            />
+          )}
         </div>
       )}
       {!reporting.isSheetOpen && !isReportingPlace && (
@@ -151,14 +183,8 @@ function WalkMap({
               type="button"
               className="map-locate"
               aria-label="My location"
-              onClick={() =>
-                setCamera({
-                  id: Date.now(),
-                  kind: 'centre',
-                  centre: position.coordinates,
-                  zoom: 17,
-                })
-              }
+              aria-pressed={isFollowing}
+              onClick={followWalker}
             >
               <img src={locationIcon} alt="" />
             </button>

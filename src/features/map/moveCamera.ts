@@ -7,6 +7,8 @@ type Padding = { top: number; bottom: number; left: number; right: number }
 export type CameraMove =
   | { id: number; kind: 'centre'; centre: LngLat; zoom: number }
   | { id: number; kind: 'fit'; coordinates: LngLat[]; padding: Padding }
+  /** Keeps the walker in the middle during a walk, at the zoom the walker chose. */
+  | { id: number; kind: 'follow'; centre: LngLat }
 
 function paddingThatFits(map: maplibregl.Map, padding: Padding): Padding {
   const { clientWidth: width, clientHeight: height } = map.getContainer()
@@ -27,6 +29,10 @@ function paddingThatFits(map: maplibregl.Map, padding: Padding): Padding {
 export function moveCamera(map: maplibregl.Map, move: CameraMove): void {
   if (move.kind === 'centre') {
     map.flyTo({ center: move.centre, zoom: move.zoom })
+    return
+  }
+  if (move.kind === 'follow') {
+    map.easeTo({ center: move.centre, duration: 600 })
     return
   }
   if (move.coordinates.length === 0) return

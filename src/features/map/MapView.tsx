@@ -35,6 +35,8 @@ type MapViewProps = Partial<
     onSelectRoute?: (index: number) => void
     onBrokenLightTap: (lampId: string) => void
     onPlaceReportTap?: (id: string) => void
+    /** The person moved the map by hand (not the app moving the camera). */
+    onUserMove?: () => void
   }
 
 function MapView(props: MapViewProps) {
@@ -114,6 +116,9 @@ function MapView(props: MapViewProps) {
       await addOurLayers(map)
       drawMapData(map, dataRef.current)
     })
+
+    // MapLibre only fires drag events for a person dragging, never for flyTo or easeTo.
+    map.on('dragstart', () => latest.current.onUserMove?.())
 
     const hold = watchHold(map, (point) => latest.current.onHold(point))
     map.on('click', (event) => {

@@ -123,3 +123,15 @@ export function roundedDistance(metres: number): { value: number; unit: 'm' | 'k
   if (metres < 975) return { value: Math.round(metres / 50) * 50, unit: 'm' }
   return { value: Math.round(metres / 100) / 10, unit: 'km' }
 }
+
+/**
+ * For a turn onto a path without a name: the next street the route goes onto, so the turn bar can
+ * say which way ("towards Imkerstraat"). In the SCRUM-153 test a walker stopped at "Turn left"
+ * without a name, because two paths went left. Empty when no later turn has a street.
+ */
+export function streetAfter(turns: Turn[], turn: Turn): string {
+  const later = turns
+    .filter((other) => other.at > turn.at && other.street !== '')
+    .sort((first, second) => first.at - second.at)
+  return later[0]?.street ?? ''
+}

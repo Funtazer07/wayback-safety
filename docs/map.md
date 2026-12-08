@@ -36,6 +36,14 @@ prototype (`maplibre-prototype-v3.html`), which was tested with the client first
 started, with the destination pin, and the user's position. Press and hold reports a broken light
 in the same way. A walk started without a route shows the map without one.
 
+**The map follows the walker** (SCRUM-153, `WalkMap.tsx`, `moveCamera.ts`). In the guided walk
+test, walkers could not find their arrow on the zoomed-out route and had to tap **My location**
+after every few turns. Now the map shows the whole route only until the first position comes in,
+then zooms in on the walker (zoom 17) and keeps them in the middle at every new position, at the
+zoom they chose. Moving the map by hand stops following, so a walker can look ahead; **My
+location** starts it again. A new route after a wrong turn does not zoom out while following, so
+the arrow stays in view; the arrival label under the map is then never on top of it.
+
 **Which way you face** (SCRUM-150, `useArrowDirection.ts`, `heading.ts`): on the walk map the
 position is shown as an arrow, like in Google Maps: a purple circle with a white edge and a white
 arrow inside that points the way the walker faces or walks, so they see at a glance whether they are
@@ -66,6 +74,11 @@ the route where it is and, for a roundabout, which exit to take (`turnsFromSegme
 `planRoute.ts`). The sentences are written by the app, so they can be translated later. A screen
 reader reads the turn out when it changes, not every step of the countdown.
 
+A turn onto a path without a name used to say only "Turn left", and in the SCRUM-153 test a walker
+stopped because two paths went left. Such a turn now names the next street the route goes onto,
+for example "Turn left / towards Imkerstraat" (`streetAfter` in `turns.ts`). Without a later
+street it stays "Turn left".
+
 When the walker is more than 50 m from the route (the same rule as for a new route, see below), the
 bar says "You are off the route" instead of a turn, because that turn would be for a street they
 are not on. It shows the turns again once they are back on a route, the old one or a new one.
@@ -89,9 +102,13 @@ the old route, and switches to it straight away, without asking. It takes the qu
 planner's routes and does not offer a choice or count street lights: after one wrong turn that
 route usually leads back to the planned one at the next corner, and a new "best lit" choice after
 every turn could send the walker around in circles (decided on 30 Nov). A notice at the top of the
-map says why, and stays until the walker closes it (SCRUM-14), for example: "You left the planned
-route, so here is the quickest way from where you are. It takes 3 minutes longer than planned." The
-arrival time under the map is then counted from the moment of the new route.
+map says why (SCRUM-14). In the SCRUM-153 test walkers did not read the long reason while walking
+and nobody closed it, so it now starts as one short line, for example "New route · 3 min longer",
+that closes by itself after 8 seconds (_Assumption:_ long enough for one line, to check in the
+retest). **Why?** shows the full reason ("You left the planned route, so here is the quickest way
+from where you are. It takes 3 minutes longer than planned.") and keeps it open until the walker
+closes it. "Could not find a new route" has no short form and stays until closed. The arrival time
+under the map is then counted from the moment of the new route.
 
 If the new route takes longer than the rest of the old one, and the walker would now arrive at
 least 2 minutes after the check-in time, the "Running late?" sheet opens with the title "Your new
@@ -391,6 +408,12 @@ instead of always showing them, for a bigger map. From the last 5 minutes on the
 themselves, because extra time is what the walker may need then. Who is watching, "Location is
 off" and the reminders always stay in view. The "Cancel this walk?" question is placed on the page
 itself, so it stays open when the options close.
+
+When the planned arrival is after the check-in time, the panel says so ("You will arrive about
+2 min after your check-in time.") and opens the extra-time buttons (SCRUM-153). In the test the
+screen showed "Arrival 11:08" next to "Check in by 11:06" without any question, because "Running
+late?" waits until the arrival is at least 2 minutes late, and the walker worried about a false
+alarm. _To decide with the group:_ whether this line stays, or the 2-minute rule changes instead.
 
 The chosen route supplies the timer setup screen with its duration and distance. Walking time
 is rounded up to a whole minute consistently in route cards, estimated arrival and the initial

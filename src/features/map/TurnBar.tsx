@@ -32,8 +32,9 @@ function distanceText(metres: number): string {
   return distance.unit === 'km' ? `In ${distance.value} km` : `In ${distance.value} m`
 }
 
-function streetText({ kind, street }: Turn): string {
-  if (!street || kind === 'arrive') return ''
+function streetText({ kind, street }: Turn, towards: string): string {
+  if (kind === 'arrive') return ''
+  if (!street) return towards ? `towards ${towards}` : ''
   return kind === 'straight' ? `along ${street}` : `onto ${street}`
 }
 
@@ -43,10 +44,12 @@ type TurnBarProps = {
   metres: number
   /** The turn would be for a street the walker is not on, so it is not shown. */
   isOffRoute?: boolean
+  /** For a turn onto a path without a name: the next street the route goes onto. */
+  towards?: string
 }
 
 /** The next turn, at the top of the walk map. */
-function TurnBar({ turn, metres, isOffRoute = false }: TurnBarProps) {
+function TurnBar({ turn, metres, isOffRoute = false, towards = '' }: TurnBarProps) {
   if (isOffRoute) {
     return (
       <section className="turn-bar is-off-route" aria-label="Next turn">
@@ -60,7 +63,7 @@ function TurnBar({ turn, metres, isOffRoute = false }: TurnBarProps) {
     )
   }
 
-  const street = streetText(turn)
+  const street = streetText(turn, towards)
   return (
     <section className="turn-bar" aria-label="Next turn">
       <TurnIcon kind={turn.kind} />

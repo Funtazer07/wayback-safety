@@ -333,3 +333,40 @@ test('a new route without the old walking time leaves the question to the usual 
     screen.queryByRole('dialog', { name: 'Your new route takes longer' }),
   ).not.toBeInTheDocument()
 })
+
+test('after an SOS the walker keeps the map and the route, with "I’m home" one tap away', async () => {
+  map.props = null
+  const onCheckIn = vi.fn().mockResolvedValue(undefined)
+  const sosWalk: Walk = {
+    ...walk,
+    status: 'overdue',
+    sosAt: new Date('2026-10-06T22:10:00'),
+  }
+  vi.setSystemTime(new Date('2026-10-06T22:11:00'))
+  render(<WalkScreen walk={sosWalk} onCheckIn={onCheckIn} onDone={vi.fn()} />)
+
+  expect(map.props).not.toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Are you okay?' })).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'We told your contacts that you asked for help.',
+  )
+  // The server no longer changes the time of this walk, so there is nothing to extend or cancel.
+  expect(screen.queryByRole('timer')).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'More options' })).not.toBeInTheDocument()
+
+  await act(async () => fireEvent.click(screen.getByRole('button', { name: 'I’m home' })))
+  expect(onCheckIn).toHaveBeenCalledTimes(1)
+})
+
+test('after a missed check-in the walker keeps the map, and the screen says the contacts were told', () => {
+  map.props = null
+  const overdueWalk: Walk = { ...walk, status: 'overdue' }
+  vi.setSystemTime(new Date('2026-10-06T22:30:00'))
+  render(<WalkScreen walk={overdueWalk} onCheckIn={vi.fn()} onDone={vi.fn()} />)
+
+  expect(map.props).not.toBeNull()
+  expect(screen.getByRole('status')).toHaveTextContent(
+    'We told your contacts that you did not check in.',
+  )
+  expect(screen.getByRole('button', { name: 'I’m home' })).toBeInTheDocument()
+})
