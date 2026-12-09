@@ -119,17 +119,12 @@ beforeEach(() => {
   followed.fetchContactWalks.mockResolvedValue([])
 })
 
-test('a new visitor can sign in with Google from the welcome screen', async () => {
+test('the welcome screen shows Google sign-in as not available yet', () => {
   renderApp(null)
   expect(screen.getByRole('heading', { name: 'Get home safe, your way' })).toBeInTheDocument()
 
-  click('Continue with Google')
-
-  await vi.waitFor(() =>
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'google' }),
-    ),
-  )
+  expect(screen.getByRole('button', { name: 'Continue with Google' })).toBeDisabled()
+  expect(screen.getByText(/Google sign-in is not available yet/)).toBeInTheDocument()
 })
 
 test('people without a Google account can use email instead', () => {
@@ -138,15 +133,6 @@ test('people without a Google account can use email instead', () => {
   click('Use email instead')
 
   expect(screen.getByRole('heading', { name: 'Sign up with email' })).toBeInTheDocument()
-})
-
-test('shows the error when signing in fails', async () => {
-  auth.signInWithOAuth.mockResolvedValue({ error: new Error('Provider is not enabled') })
-  renderApp(null)
-
-  click('Continue with Google')
-
-  expect(await screen.findByRole('alert')).toHaveTextContent('Provider is not enabled')
 })
 
 test('after the first sign-in the user gives a name and lands on Home', async () => {

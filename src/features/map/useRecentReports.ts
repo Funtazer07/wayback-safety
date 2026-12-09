@@ -4,8 +4,10 @@ import type { BrokenLight } from './brokenLights.ts'
 import { isInEindhoven, type LngLat } from './geometry.ts'
 import { getRecentReports } from './recentReports.ts'
 
-// Assumption: new reports from others may show up to five minutes late, to keep the requests few.
-const RELOAD_EVERY_MINUTES = 5
+// New reports from others show within 30 seconds, and at once when the list is opened or the phone
+// is unlocked. A walker who was just warned about a spot should not wait 5 minutes to see it.
+// Assumption: every 30 seconds keeps the requests few enough (one reload is two small queries).
+export const RELOAD_EVERY_MS = 30_000
 
 type RecentReportsInput = {
   placeReports: PlaceReport[]
@@ -26,13 +28,19 @@ export function useRecentReports({
   const [now, setNow] = useState(() => new Date())
 
   useEffect(() => {
-    let minutes = 0
-    const interval = window.setInterval(() => {
-      minutes += 1
-      if (minutes % RELOAD_EVERY_MINUTES === 0) reload()
+    function refresh() {
+      reload()
       setNow(new Date())
-    }, 60_000)
-    return () => window.clearInterval(interval)
+    }
+    function refreshWhenShown() {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    const interval = window.setInterval(refresh, RELOAD_EVERY_MS)
+    document.addEventListener('visibilitychange', refreshWhenShown)
+    return () => {
+      window.clearInterval(interval)
+      document.removeEventListener('visibilitychange', refreshWhenShown)
+    }
   }, [reload])
 
   const position = userPosition && isInEindhoven(userPosition) ? userPosition : null
@@ -41,5 +49,6 @@ export function useRecentReports({
     reports: getRecentReports(placeReports, brokenLights, position, route, now),
     canSearch: position !== null || (route !== null && route.length >= 2),
     now,
+    reload,
   }
 }

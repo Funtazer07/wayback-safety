@@ -9,6 +9,8 @@ type RecentReportsListProps = {
   canSearch: boolean
   now: Date
   onSelect: (report: RecentReport) => void
+  /** Called when the list opens, so it shows reports that came in a moment ago. */
+  onOpen?: () => void
 }
 
 export default function RecentReportsList({
@@ -16,6 +18,7 @@ export default function RecentReportsList({
   canSearch,
   now,
   onSelect,
+  onOpen,
 }: RecentReportsListProps) {
   const [isOpen, setIsOpen] = useState(false)
   const panelId = useId()
@@ -27,7 +30,10 @@ export default function RecentReportsList({
         className="recent-reports-toggle"
         aria-expanded={isOpen}
         aria-controls={isOpen ? panelId : undefined}
-        onClick={() => setIsOpen((open) => !open)}
+        onClick={() => {
+          if (!isOpen) onOpen?.()
+          setIsOpen(!isOpen)
+        }}
       >
         <span>
           Recent reports

@@ -67,17 +67,10 @@ test('someone with an account can log in', async () => {
   expect(auth.signUp).not.toHaveBeenCalled()
 })
 
-test('someone who signed up with Google can still continue with Google from here', async () => {
+test('the Google button cannot be used while Google sign-in is not available', () => {
   render(<EmailScreen onBack={() => {}} />)
 
-  click('I already have an account')
-  click('Continue with Google instead')
-
-  await vi.waitFor(() =>
-    expect(auth.signInWithOAuth).toHaveBeenCalledWith(
-      expect.objectContaining({ provider: 'google' }),
-    ),
-  )
+  expect(screen.getByRole('button', { name: 'Continue with Google instead' })).toBeDisabled()
 })
 
 test('shows the error from the backend', async () => {

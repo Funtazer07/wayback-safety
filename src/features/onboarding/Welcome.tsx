@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import ProgressDots from '../../components/ProgressDots.tsx'
-import { signInWithGoogle } from '../auth/auth.ts'
+import { isGoogleSignInOpen, signInWithGoogle } from '../auth/auth.ts'
 import EmailScreen from '../auth/EmailScreen.tsx'
 import './onboarding.css'
 
@@ -53,9 +53,19 @@ function Welcome({ notice = null, inviterName = null }: WelcomeProps) {
       <div className="screen-actions">
         {error && <p role="alert">{error}</p>}
         {/* No Apple or phone sign-in: both cost money. */}
-        <button type="button" className="button-primary" disabled={isBusy} onClick={handleSignIn}>
+        <button
+          type="button"
+          className="button-primary"
+          disabled={isBusy || !isGoogleSignInOpen}
+          onClick={handleSignIn}
+        >
           Continue with Google
         </button>
+        {!isGoogleSignInOpen && (
+          <p className="onboarding-small">
+            Google sign-in is not available yet. Use email instead.
+          </p>
+        )}
         <button type="button" className="button-link" onClick={() => setUsesEmail(true)}>
           Use email instead
         </button>

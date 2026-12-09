@@ -347,9 +347,10 @@ moves the map there and opens the same info sheet as tapping the icon on the map
 `recentReports.ts`; the hours and distances are assumptions and are marked as such there.
 
 Without a location and without a route there is nothing to search near, so the list asks the user
-to turn on their location instead of saying there are no reports. The ages update every minute and
-the reports are fetched again every 5 minutes, so a report someone else made during the walk shows
-up too.
+to turn on their location instead of saying there are no reports. The reports are fetched again
+every 30 seconds, when the list is opened and when the phone is unlocked, so a report someone else
+made during the walk shows up within half a minute, or at once when the walker opens the list
+(Assumption: 30 seconds keeps the requests few enough; `useRecentReports.ts`).
 
 ## Privacy
 

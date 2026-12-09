@@ -1,5 +1,10 @@
 import { type FormEvent, useState } from 'react'
-import { logInWithPassword, signInWithGoogle, signUpWithPassword } from './auth.ts'
+import {
+  isGoogleSignInOpen,
+  logInWithPassword,
+  signInWithGoogle,
+  signUpWithPassword,
+} from './auth.ts'
 
 type EmailScreenProps = {
   onBack: () => void
@@ -98,7 +103,7 @@ function EmailScreen({ onBack }: EmailScreenProps) {
           <button type="submit" className="button-primary" disabled={isBusy}>
             {isNewUser ? 'Create account' : 'Log in'}
           </button>
-          <button type="button" disabled={isBusy} onClick={handleGoogle}>
+          <button type="button" disabled={isBusy || !isGoogleSignInOpen} onClick={handleGoogle}>
             Continue with Google instead
           </button>
           <button type="button" className="button-link" onClick={() => setIsNewUser(!isNewUser)}>

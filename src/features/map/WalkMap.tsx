@@ -170,6 +170,7 @@ function WalkMap({
             canSearch={recent.canSearch}
             now={recent.now}
             onSelect={showRecentReport}
+            onOpen={recent.reload}
           />
         </div>
       )}

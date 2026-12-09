@@ -206,6 +206,7 @@ function RoutePlanner({ onRouteChange, onStartWalk, sosControl, banner }: RouteP
             canSearch={recent.canSearch}
             now={recent.now}
             onSelect={showRecentReport}
+            onOpen={recent.reload}
           />
         </div>
       )}

@@ -9,6 +9,10 @@ function appUrl() {
   return new URL(import.meta.env.BASE_URL, window.location.origin).href
 }
 
+// The Google Cloud app is still in test mode: only listed test users can sign in.
+// Set to true once it is published.
+export const isGoogleSignInOpen = false
+
 export async function signInWithGoogle() {
   const { error } = await client().auth.signInWithOAuth({
     provider: 'google',

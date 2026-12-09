@@ -59,3 +59,17 @@ test('with a location and no reports the list says there are none nearby', () =>
 
   expect(screen.getByText('No reports near you or your route.')).toBeInTheDocument()
 })
+
+test('opening the list asks for the newest reports, closing it does not', () => {
+  const onOpen = vi.fn()
+  render(
+    <RecentReportsList reports={[report]} canSearch now={now} onSelect={vi.fn()} onOpen={onOpen} />,
+  )
+  const toggle = screen.getByRole('button', { name: /Recent reports/ })
+
+  fireEvent.click(toggle)
+  expect(onOpen).toHaveBeenCalledTimes(1)
+
+  fireEvent.click(toggle)
+  expect(onOpen).toHaveBeenCalledTimes(1)
+})
